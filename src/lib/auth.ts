@@ -3,11 +3,13 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
 import { hashPassword, verifyPassword } from "./password";
+import { DEMO_EMAIL } from "./seed";
 import type { PublicUser } from "./types";
 
-export const SESSION_COOKIE = "argus_session";
+export const SESSION_COOKIE = "drosgraph_session";
 const SESSION_DAYS = 30;
 const DAY = 24 * 60 * 60 * 1000;
+const CODE_TTL_MIN = 15;
 
 interface UserRow {
   id: string;
@@ -15,6 +17,9 @@ interface UserRow {
   password_hash: string;
   name: string;
   created_at: string;
+  email_verified?: number;
+  verification_code?: string | null;
+  verification_expires?: string | null;
 }
 
 function mapUser(row: UserRow): PublicUser {
@@ -23,6 +28,7 @@ function mapUser(row: UserRow): PublicUser {
     email: row.email,
     name: row.name,
     createdAt: row.created_at,
+    emailVerified: Boolean(row.email_verified),
   };
 }
 
@@ -63,7 +69,7 @@ export async function getCurrentUser(): Promise<PublicUser | null> {
 
   const row = db
     .prepare(
-      `SELECT u.id, u.email, u.password_hash, u.name, u.created_at
+      `SELECT u.id, u.email, u.password_hash, u.name, u.created_at, u.email_verified
        FROM sessions s
        JOIN users u ON u.id = s.user_id
        WHERE s.token_hash = ? AND s.expires_at > ?`,
@@ -131,9 +137,91 @@ export function updatePassword(userId: string, currentPassword: string, newPassw
   return true;
 }
 
+export function updateUnverifiedUser(userId: string, name: string, password: string): void {
+  db.prepare(
+    "UPDATE users SET name = ?, password_hash = ? WHERE id = ? AND email_verified = 0",
+  ).run(name.trim(), hashPassword(password), userId);
+}
+
 export function getDemoUser(): PublicUser | null {
-  const row = db.prepare("SELECT * FROM users WHERE email = ?").get("demo@argus.local") as
+  const row = db.prepare("SELECT * FROM users WHERE email = ?").get(DEMO_EMAIL) as
     | UserRow
     | undefined;
   return row ? mapUser(row) : null;
+}
+
+/* ---------------- Подтверждение почты ---------------- */
+
+export function issueVerificationCode(userId: string): { code: string; expiresAt: string } {
+  const code = String(randomBytes(4).readUInt32BE(0) % 1_000_000).padStart(6, "0");
+  const expiresAt = new Date(Date.now() + CODE_TTL_MIN * 60 * 1000).toISOString();
+  db.prepare(
+    "UPDATE users SET verification_code = ?, verification_expires = ? WHERE id = ?",
+  ).run(code, expiresAt, userId);
+  return { code, expiresAt };
+}
+
+export function confirmEmailCode(email: string, code: string): PublicUser | null {
+  const row = findUserByEmail(email);
+  if (!row) return null;
+  if (row.email_verified) return mapUser(row);
+  if (!row.verification_code || row.verification_code !== code.trim()) return null;
+  if (!row.verification_expires || new Date(row.verification_expires).getTime() < Date.now()) {
+    return null;
+  }
+  db.prepare(
+    "UPDATE users SET email_verified = 1, verification_code = NULL, verification_expires = NULL WHERE id = ?",
+  ).run(row.id);
+  const updated = db.prepare("SELECT * FROM users WHERE id = ?").get(row.id) as unknown as UserRow;
+  return mapUser(updated);
+}
+
+export function isEmailVerified(userId: string): boolean {
+  const row = db.prepare("SELECT email_verified FROM users WHERE id = ?").get(userId) as
+    | { email_verified: number }
+    | undefined;
+  return Boolean(row?.email_verified);
+}
+
+/* ---------------- Сброс пароля ---------------- */
+
+export function issuePasswordResetCode(userId: string): { code: string; expiresAt: string } {
+  const code = String(randomBytes(4).readUInt32BE(0) % 1_000_000).padStart(6, "0");
+  const now = new Date();
+  const expiresAt = new Date(now.getTime() + CODE_TTL_MIN * 60 * 1000).toISOString();
+  db.prepare(
+    `INSERT INTO password_resets (user_id, code, expires_at, created_at)
+     VALUES (?, ?, ?, ?)
+     ON CONFLICT(user_id) DO UPDATE SET code = excluded.code,
+       expires_at = excluded.expires_at, created_at = excluded.created_at`,
+  ).run(userId, code, expiresAt, now.toISOString());
+  return { code, expiresAt };
+}
+
+export function resetPasswordWithCode(
+  email: string,
+  code: string,
+  newPassword: string,
+): PublicUser | null {
+  const user = findUserByEmail(email);
+  if (!user) return null;
+  const reset = db
+    .prepare("SELECT code, expires_at FROM password_resets WHERE user_id = ?")
+    .get(user.id) as { code: string; expires_at: string } | undefined;
+  if (!reset || reset.code !== code.trim()) return null;
+  if (new Date(reset.expires_at).getTime() < Date.now()) {
+    db.prepare("DELETE FROM password_resets WHERE user_id = ?").run(user.id);
+    return null;
+  }
+
+  db.prepare("UPDATE users SET password_hash = ?, email_verified = 1 WHERE id = ?").run(
+    hashPassword(newPassword),
+    user.id,
+  );
+  db.prepare("DELETE FROM password_resets WHERE user_id = ?").run(user.id);
+  // Сбрасываем все старые сессии пользователя.
+  db.prepare("DELETE FROM sessions WHERE user_id = ?").run(user.id);
+
+  const updated = db.prepare("SELECT * FROM users WHERE id = ?").get(user.id) as unknown as UserRow;
+  return mapUser(updated);
 }

@@ -41,6 +41,10 @@ export function LoginForm({
       router.push(nextPath);
       router.refresh();
     } catch (caught) {
+      if (caught instanceof ApiClientError && caught.code === "EMAIL_UNVERIFIED") {
+        router.push(`/verify?email=${encodeURIComponent(email)}`);
+        return;
+      }
       setError(
         caught instanceof ApiClientError
           ? caught.message
@@ -75,7 +79,7 @@ export function LoginForm({
       </div>
 
       <h1 className="mt-4 text-3xl font-semibold tracking-[-0.035em] text-ink">
-        Вход в ARGUS
+        Вход в DrosGraph
       </h1>
       <p className="mt-2 text-sm leading-6 text-muted">
         Продолжите исследование с того места, где остановились.
@@ -107,9 +111,12 @@ export function LoginForm({
             <label className="label" htmlFor="password">
               Пароль
             </label>
-            <span className="mb-1 text-[10px] text-faint" title="Появится позже">
+            <Link
+              href="/forgot-password"
+              className="mb-1 text-[10px] text-faint transition hover:text-brand-soft"
+            >
               Забыли пароль?
-            </span>
+            </Link>
           </div>
           <div className="relative">
             <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
@@ -182,12 +189,12 @@ export function LoginForm({
             <button
               type="button"
               onClick={() => {
-                setEmail("demo@argus.local");
+                setEmail("demo@drosgraph.local");
                 setPassword("demo12345");
               }}
               className="mt-2 block w-full text-left font-mono text-[11px] leading-6 text-muted transition hover:text-ink"
             >
-              <span className="text-faint">почта:</span> demo@argus.local
+              <span className="text-faint">почта:</span> demo@drosgraph.local
               <br />
               <span className="text-faint">пароль:</span> demo12345
             </button>

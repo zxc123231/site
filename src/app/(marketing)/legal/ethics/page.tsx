@@ -3,7 +3,7 @@ import { LegalPage } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = {
   title: "Правила этики",
-  description: "Принципы ответственной OSINT-практики в ARGUS.",
+  description: "Принципы ответственной OSINT-практики в DrosGraph.",
 };
 
 export default function EthicsPage() {
@@ -11,7 +11,7 @@ export default function EthicsPage() {
     <LegalPage
       title="Правила этики"
       updated="30 ноября 2026"
-      intro="ARGUS создаётся для законной OSINT-практики. Эти правила — не формальность, а граница между исследованием и причинением вреда."
+      intro="DrosGraph создаётся для законной OSINT-практики. Эти правила — не формальность, а граница между исследованием и причинением вреда."
     >
       <h2>1. Только открытые источники</h2>
       <p>
@@ -69,7 +69,7 @@ export default function EthicsPage() {
       <p>
         Мы можем ограничить доступ или удалить аккаунт при нарушении этих правил.
         Сообщить о злоупотреблении можно на{" "}
-        <a href="mailto:hello@argus.local">hello@argus.local</a>.
+        <a href="mailto:hello@drosgraph.local">hello@drosgraph.local</a>.
       </p>
     </LegalPage>
   );

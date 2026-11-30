@@ -78,7 +78,11 @@ export function RegisterForm({
 
     setPending(true);
     try {
-      await api("/api/auth/register", {
+      const data = await api<{
+        requiresVerification?: boolean;
+        email?: string;
+        mailFailed?: boolean;
+      }>("/api/auth/register", {
         method: "POST",
         body: JSON.stringify({
           name: name.trim(),
@@ -87,7 +91,13 @@ export function RegisterForm({
           acceptTerms: true,
         }),
       });
-      router.push(redirectTo);
+      if (data.requiresVerification) {
+        const query = new URLSearchParams({ email: data.email ?? email });
+        if (data.mailFailed) query.set("sent", "0");
+        router.push(`/verify?${query.toString()}`);
+      } else {
+        router.push(redirectTo);
+      }
       router.refresh();
     } catch (caught) {
       setError(

@@ -107,7 +107,7 @@ async function fetchJson(url: string, accept: string): Promise<unknown> {
     response = await fetch(url, {
       headers: {
         Accept: accept,
-        "User-Agent": "ARGUS-OSINT/0.1 (local research workspace)",
+        "User-Agent": "DrosGraph-OSINT/0.1 (local research workspace)",
       },
       cache: "no-store",
       signal: AbortSignal.timeout(9000),

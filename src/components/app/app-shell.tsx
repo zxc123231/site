@@ -297,7 +297,7 @@ function ShellInner({ user, access, investigations, children }: AppShellProps) {
 
           <div className="flex items-center gap-2 lg:hidden">
             <LogoMark className="h-7 w-7" />
-            <span className="text-[11px] font-semibold tracking-[0.16em] text-ink">ARGUS</span>
+            <span className="text-[11px] font-semibold tracking-[0.16em] text-ink">DrosGraph</span>
           </div>
 
           <div className="hidden items-center gap-1.5 text-[11px] text-faint lg:flex">

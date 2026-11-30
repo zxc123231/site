@@ -36,6 +36,14 @@ export async function POST(request: Request) {
       throw new ApiError(401, "Неверный email или пароль");
     }
 
+    if (!user.email_verified) {
+      throw new ApiError(
+        403,
+        "Почта не подтверждена. Введите код из письма.",
+        "EMAIL_UNVERIFIED",
+      );
+    }
+
     const session = createSession(user.id);
     const response = NextResponse.json({
       user: { id: user.id, name: user.name, email: user.email },

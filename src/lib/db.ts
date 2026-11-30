@@ -4,11 +4,11 @@ import { DatabaseSync } from "node:sqlite";
 import { seedDemoData } from "./seed";
 
 declare global {
-  var __argusDb: DatabaseSync | undefined;
+  var __drosgraphDb: DatabaseSync | undefined;
 }
 
 function resolveDbPath(): string {
-  const configured = process.env.DATABASE_PATH ?? "./data/argus.db";
+  const configured = process.env.DATABASE_PATH ?? "./data/drosgraph.db";
   return path.resolve(process.cwd(), /* turbopackIgnore: true */ configured);
 }
 
@@ -25,7 +25,10 @@ function migrate(db: DatabaseSync) {
       name TEXT NOT NULL,
       created_at TEXT NOT NULL,
       accepted_terms_at TEXT,
-      accepted_ethics_at TEXT
+      accepted_ethics_at TEXT,
+      email_verified INTEGER NOT NULL DEFAULT 0,
+      verification_code TEXT,
+      verification_expires TEXT
     );
 
     CREATE TABLE IF NOT EXISTS sessions (
@@ -114,7 +117,30 @@ function migrate(db: DatabaseSync) {
       data TEXT NOT NULL DEFAULT '{}',
       updated_at TEXT NOT NULL
     );
+
+    CREATE TABLE IF NOT EXISTS password_resets (
+      user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      code TEXT NOT NULL,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL
+    );
   `);
+
+  ensureColumn(db, "users", "email_verified", "INTEGER NOT NULL DEFAULT 0");
+  ensureColumn(db, "users", "verification_code", "TEXT");
+  ensureColumn(db, "users", "verification_expires", "TEXT");
+
+  // Одноразовые миграции данных при переименовании бренда.
+  db.exec("UPDATE users SET email = 'demo@drosgraph.local' WHERE email = 'demo@argus.local';");
+  db.exec("UPDATE users SET email_verified = 1 WHERE email = 'demo@drosgraph.local';");
+  db.exec("UPDATE notes SET content = REPLACE(content, 'ARGUS', 'DrosGraph') WHERE content LIKE '%ARGUS%';");
+  db.exec("UPDATE frameworks SET data = REPLACE(data, 'ARGUS', 'DrosGraph') WHERE data LIKE '%ARGUS%';");
+}
+
+function ensureColumn(db: DatabaseSync, table: string, column: string, ddl: string) {
+  const rows = db.prepare(`PRAGMA table_info(${table})`).all() as Array<{ name: string }>;
+  if (rows.some((row) => row.name === column)) return;
+  db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${ddl};`);
 }
 
 function createDb(): DatabaseSync {
@@ -127,4 +153,4 @@ function createDb(): DatabaseSync {
   return db;
 }
 
-export const db: DatabaseSync = globalThis.__argusDb ?? (globalThis.__argusDb = createDb());
+export const db: DatabaseSync = globalThis.__drosgraphDb ?? (globalThis.__drosgraphDb = createDb());

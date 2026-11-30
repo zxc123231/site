@@ -36,7 +36,7 @@ export function MarkdownPreview({
   }
 
   return (
-    <div className={cn("prose-argus", className)}>
+    <div className={cn("prose-dros", className)}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{

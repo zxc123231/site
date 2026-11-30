@@ -3,7 +3,7 @@ import { LegalPage } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = {
   title: "Конфиденциальность",
-  description: "Как ARGUS обрабатывает и защищает данные пользователей.",
+  description: "Как DrosGraph обрабатывает и защищает данные пользователей.",
 };
 
 export default function PrivacyPage() {
@@ -65,7 +65,7 @@ export default function PrivacyPage() {
       <p>
         Данные аккаунта хранятся, пока аккаунт активен. Вы можете запросить удаление
         аккаунта и связанных данных по адресу{" "}
-        <a href="mailto:hello@argus.local">hello@argus.local</a>. Мы удалим данные в
+        <a href="mailto:hello@drosgraph.local">hello@drosgraph.local</a>. Мы удалим данные в
         разумный срок, за исключением информации, которую обязаны сохранять по закону.
       </p>
 

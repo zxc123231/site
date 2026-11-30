@@ -6,7 +6,7 @@ import { getPlan } from "@/lib/plans";
 
 export const metadata: Metadata = {
   title: "Создать аккаунт",
-  description: "Начните бесплатный период в ARGUS — OSINT-пространстве для аналитиков.",
+  description: "Начните бесплатный период в DrosGraph — OSINT-пространстве для аналитиков.",
 };
 
 export default async function RegisterPage({

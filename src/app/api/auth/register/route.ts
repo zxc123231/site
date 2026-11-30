@@ -1,9 +1,9 @@
 import { NextResponse } from "next/server";
 import {
-  createSession,
   createUser,
   findUserByEmail,
-  sessionCookie,
+  issueVerificationCode,
+  updateUnverifiedUser,
 } from "@/lib/auth";
 import { createStarterWorkspace } from "@/lib/data";
 import {
@@ -16,6 +16,7 @@ import {
 import { checkRateLimit } from "@/lib/rate-limit";
 import { createTrialSubscription } from "@/lib/subscription";
 import { registerSchema } from "@/lib/validation";
+import { devCodeIfMock, sendVerificationEmail } from "@/lib/verification";
 
 export const runtime = "nodejs";
 
@@ -32,22 +33,43 @@ export async function POST(request: Request) {
     }
 
     const input = await readValidated(request, registerSchema);
-    if (findUserByEmail(input.email)) {
+    const existing = findUserByEmail(input.email);
+    if (existing?.email_verified) {
       throw new ApiError(409, "Аккаунт с таким email уже существует", "EMAIL_TAKEN");
     }
 
-    const user = createUser(input);
-    createTrialSubscription(user.id);
-    try {
-      createStarterWorkspace(user.id);
-    } catch (error) {
-      console.error("[register] starter workspace", error);
+    let user: { id: string; email: string };
+    if (existing) {
+      // Повторная регистрация неподтверждённого аккаунта: обновляем данные
+      // и отправляем новый код. Пароль меняется только до подтверждения почты.
+      updateUnverifiedUser(existing.id, input.name, input.password);
+      user = { id: existing.id, email: existing.email };
+    } else {
+      const created = createUser(input);
+      createTrialSubscription(created.id);
+      try {
+        createStarterWorkspace(created.id);
+      } catch (error) {
+        console.error("[register] starter workspace", error);
+      }
+      user = { id: created.id, email: created.email };
     }
 
-    const session = createSession(user.id);
-    const response = NextResponse.json({ user });
-    response.cookies.set(sessionCookie(session.token, session.expiresAt));
-    return response;
+    const { code } = issueVerificationCode(user.id);
+    let mailFailed = false;
+    try {
+      await sendVerificationEmail(user.email, code);
+    } catch (error) {
+      console.error("[register] send verification", error);
+      mailFailed = true;
+    }
+
+    return NextResponse.json({
+      requiresVerification: true,
+      email: user.email,
+      devCode: devCodeIfMock(code),
+      mailFailed,
+    });
   } catch (error) {
     return handleRouteError(error);
   }

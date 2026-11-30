@@ -53,7 +53,7 @@ export function HeroPreview() {
           </div>
           <div className="mx-auto hidden items-center gap-2 rounded-md border border-white/[0.06] bg-black/30 px-8 py-1 font-mono text-[10px] text-faint sm:flex">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald/70" />
-            app.argus.local/investigations/meridian
+            app.drosgraph.local/investigations/meridian
           </div>
           <div className="ml-auto flex items-center gap-2 text-[10px] text-faint sm:ml-0">
             <span className="hidden sm:inline">только локальный контур</span>
@@ -67,7 +67,7 @@ export function HeroPreview() {
             <div className="flex items-center gap-2 px-1.5 py-1">
               <LogoMark className="h-6 w-6" />
               <span className="text-[10px] font-semibold tracking-[0.16em] text-ink/90">
-                ARGUS
+                DrosGraph
               </span>
             </div>
 

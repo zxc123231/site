@@ -4,11 +4,11 @@ interface Bucket {
 }
 
 declare global {
-  var __argusRateLimits: Map<string, Bucket> | undefined;
+  var __drosgraphRateLimits: Map<string, Bucket> | undefined;
 }
 
 const buckets: Map<string, Bucket> =
-  globalThis.__argusRateLimits ?? (globalThis.__argusRateLimits = new Map());
+  globalThis.__drosgraphRateLimits ?? (globalThis.__drosgraphRateLimits = new Map());
 
 export interface RateLimitResult {
   allowed: boolean;

@@ -4,7 +4,7 @@ import { hashPassword } from "./password";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-export const DEMO_EMAIL = "demo@argus.local";
+export const DEMO_EMAIL = "demo@drosgraph.local";
 export const DEMO_PASSWORD = "demo12345";
 
 function iso(date: Date): string {
@@ -50,8 +50,8 @@ export function seedDemoData(db: DatabaseSync) {
   const investigationId = randomUUID();
 
   db.prepare(
-    `INSERT INTO users (id, email, password_hash, name, created_at, accepted_terms_at, accepted_ethics_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    `INSERT INTO users (id, email, password_hash, name, created_at, accepted_terms_at, accepted_ethics_at, email_verified)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
   ).run(
     userId,
     DEMO_EMAIL,

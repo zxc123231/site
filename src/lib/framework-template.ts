@@ -99,10 +99,10 @@ export function buildFrameworkTemplate(rootLabel = "OSINT-фреймворк"): 
     node("Инструменты аналитика", [
       leaf("IntelTechniques", "https://inteltechniques.com"),
       leaf("OSINT Framework (справочник)", "https://osintframework.com"),
-      leaf("Граф связей ARGUS (внутри)"),
+      leaf("Граф связей DrosGraph (внутри)"),
     ]),
     node("Обучение и этика", [
-      leaf("Правила этики ARGUS (внутри)"),
+      leaf("Правила этики DrosGraph (внутри)"),
       leaf("Методология: факт → источник → дата среза"),
     ]),
   ]);

@@ -22,6 +22,7 @@ export interface PublicUser {
   name: string;
   email: string;
   createdAt: string;
+  emailVerified: boolean;
 }
 
 export interface SubscriptionInfo {

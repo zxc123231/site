@@ -39,16 +39,16 @@ export function LegalPage({
 
         <p className="mt-8 text-[14px] leading-7 text-muted">{intro}</p>
 
-        <div className="prose-argus mt-8 max-w-none">{children}</div>
+        <div className="prose-dros mt-8 max-w-none">{children}</div>
 
         <div className="mt-12 border-t border-line pt-6 text-xs text-faint">
           <p>
             Вопросы:{" "}
             <a
-              href="mailto:hello@argus.local"
+              href="mailto:hello@drosgraph.local"
               className="text-brand-soft underline decoration-brand/30 underline-offset-4"
             >
-              hello@argus.local
+              hello@drosgraph.local
             </a>
           </p>
           <div className="mt-3 flex flex-wrap gap-4">

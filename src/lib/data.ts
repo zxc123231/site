@@ -688,7 +688,7 @@ export function createStarterWorkspace(userId: string): string {
   createNote(userId, investigation.id, {
     title: "С чего начать",
     folder: "00 · Старт",
-    content: `# Добро пожаловать в ARGUS
+    content: `# Добро пожаловать в DrosGraph
 
 Это ваше рабочее пространство для OSINT-исследований. Всё, что нужно, — в одном месте.
 

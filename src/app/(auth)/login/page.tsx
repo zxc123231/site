@@ -5,7 +5,7 @@ import { getCurrentUser, getDemoUser } from "@/lib/auth";
 
 export const metadata: Metadata = {
   title: "Вход",
-  description: "Войдите в рабочее пространство ARGUS.",
+  description: "Войдите в рабочее пространство DrosGraph.",
 };
 
 function safeNext(value: string | undefined): string {

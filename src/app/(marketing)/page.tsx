@@ -42,7 +42,7 @@ const FEATURES = [
   {
     icon: Network,
     title: "Граф, который собирается сам",
-    text: "Связывайте заметки и сущности — ARGUS строит карту связей и показывает скрытые пересечения.",
+    text: "Связывайте заметки и сущности — DrosGraph строит карту связей и показывает скрытые пересечения.",
   },
   {
     icon: Boxes,
@@ -57,7 +57,7 @@ const FEATURES = [
   {
     icon: ScanSearch,
     title: "IOC из текста",
-    text: "Нажмите одну кнопку — ARGUS найдёт домены, IP, email, хеши и кошельки прямо в заметке.",
+    text: "Нажмите одну кнопку — DrosGraph найдёт домены, IP, email, хеши и кошельки прямо в заметке.",
   },
   {
     icon: Globe2,
@@ -125,7 +125,7 @@ const FAQ = [
   {
     question: "Это просто копия Obsidian?",
     answer:
-      "Мы используем знакомую механику заметок и связей, но строим рабочий контур под OSINT: сущности с атрибутами, уровни риска и уверенности, граф, извлечение IOC и проверка инфраструктуры. Obsidian остаётся отличным инструментом для знаний; ARGUS — для исследований.",
+      "Мы используем знакомую механику заметок и связей, но строим рабочий контур под OSINT: сущности с атрибутами, уровни риска и уверенности, граф, извлечение IOC и проверка инфраструктуры. Obsidian остаётся отличным инструментом для знаний; DrosGraph — для исследований.",
   },
   {
     question: "Какие источники использует платформа?",
@@ -248,7 +248,7 @@ export default function LandingPage() {
           <SectionHeading
             kicker="Не просто заметки"
             title="Пространство, где данные начинают говорить"
-            text="Структура важнее количества. ARGUS помогает превратить поток публичных данных в проверяемую картину."
+            text="Структура важнее количества. DrosGraph помогает превратить поток публичных данных в проверяемую картину."
           />
 
           <div className="mt-14 grid gap-4 lg:grid-cols-3">
@@ -263,7 +263,7 @@ export default function LandingPage() {
                     Граф, который собирается сам
                   </h3>
                   <p className="mt-2 text-[13px] leading-6 text-muted">
-                    Связывайте заметки и сущности. ARGUS покажет, где пересекаются
+                    Связывайте заметки и сущности. DrosGraph покажет, где пересекаются
                     инфраструктура, люди и организации — без ручной отрисовки.
                   </p>
                   <div className="mt-4 flex flex-wrap gap-1.5">
@@ -424,7 +424,7 @@ export default function LandingPage() {
                 {feature.title === "Проверка инфраструктуры" && (
                   <div className="mt-5 rounded-lg border border-line bg-[#080a10] p-3 font-mono text-[9px] leading-5 text-faint">
                     <p>
-                      <span className="text-emerald">$</span> argus rdap northwind.example
+                      <span className="text-emerald">$</span> drosgraph rdap northwind.example
                     </p>
                     <p className="text-ink/70">регистратор: Namecheap</p>
                     <p className="text-ink/70">создан: 2021-04-12</p>
@@ -544,7 +544,7 @@ export default function LandingPage() {
                   Выводы можно воспроизвести
                 </h3>
                 <p className="mt-3 text-[13px] leading-6 text-muted">
-                  ARGUS не «выдаёт вердикт». Он хранит структуру: факт, источник,
+                  DrosGraph не «выдаёт вердикт». Он хранит структуру: факт, источник,
                   уверенность, связь. Аналитик остаётся автором вывода — и может его
                   защитить.
                 </p>
@@ -749,7 +749,7 @@ export default function LandingPage() {
             <ExternalLink className="h-3 w-3" />
             Публичные источники · законные методы · проверяемость
           </span>
-          <span className="font-mono">ARGUS / ранний доступ</span>
+          <span className="font-mono">DrosGraph / ранний доступ</span>
         </div>
       </div>
     </div>

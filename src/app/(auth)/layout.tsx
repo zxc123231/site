@@ -34,7 +34,7 @@ export default function AuthLayout({
               <span className="text-gradient">вопроса.</span>
             </h2>
             <p className="mt-5 max-w-sm text-[14px] leading-7 text-muted">
-              ARGUS держит вместе заметки, сущности, связи и проверки — чтобы вы
+              DrosGraph держит вместе заметки, сущности, связи и проверки — чтобы вы
               видели картину, а не набор вкладок.
             </p>
 
@@ -95,7 +95,7 @@ export default function AuthLayout({
           <div className="w-full max-w-[400px]">{children}</div>
         </div>
         <div className="px-5 py-5 text-center text-[10px] text-faint lg:px-8">
-          © {new Date().getFullYear()} ARGUS · ранняя версия
+          © {new Date().getFullYear()} DrosGraph · ранняя версия
         </div>
       </div>
     </div>
