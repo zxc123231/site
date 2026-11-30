@@ -100,6 +100,13 @@ export interface InvestigationData {
   relations: Relation[];
 }
 
+export interface FrameworkNode {
+  id: string;
+  label: string;
+  url?: string;
+  children: FrameworkNode[];
+}
+
 export interface DashboardData {
   investigations: InvestigationSummary[];
   recentNotes: Array<Pick<Note, "id" | "title" | "investigationId" | "updatedAt"> & {

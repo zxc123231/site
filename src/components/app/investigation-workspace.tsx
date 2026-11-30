@@ -1,11 +1,12 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   Crosshair,
   FileText,
+  GitBranch,
   Link2,
   Loader2,
   Network,
@@ -19,6 +20,7 @@ import {
 } from "lucide-react";
 import { NoteEditor } from "@/components/app/note-editor";
 import { GraphView } from "@/components/app/graph-view";
+import { FrameworkView } from "@/components/app/framework-view";
 import { EntityIcon } from "@/components/app/entity-icon";
 import { EntityForm } from "@/components/app/entity-form";
 import { EntityDetail } from "@/components/app/entity-detail";
@@ -32,6 +34,7 @@ import type {
   AccessInfo,
   Entity,
   EntityType,
+  FrameworkNode,
   InvestigationData,
   Note,
   Relation,
@@ -39,12 +42,13 @@ import type {
 import type { Ioc } from "@/lib/utils";
 import { cn, formatDateTime } from "@/lib/utils";
 
-type Tab = "notes" | "entities" | "graph" | "tools";
+type Tab = "notes" | "entities" | "graph" | "framework" | "tools";
 
 const TABS: Array<{ id: Tab; label: string; icon: typeof FileText }> = [
   { id: "notes", label: "Заметки", icon: FileText },
   { id: "entities", label: "Сущности", icon: Network },
   { id: "graph", label: "Граф", icon: Crosshair },
+  { id: "framework", label: "Фреймворк", icon: GitBranch },
   { id: "tools", label: "Инструменты", icon: Radar },
 ];
 
@@ -64,12 +68,14 @@ export function InvestigationWorkspace({
   initialTab,
   initialNote,
   initialEntity,
+  initialFramework,
 }: {
   initialData: InvestigationData;
   access: AccessInfo;
   initialTab?: string;
   initialNote?: string;
   initialEntity?: string;
+  initialFramework?: FrameworkNode | null;
 }) {
   const router = useRouter();
   const { toast } = useToast();
@@ -77,7 +83,10 @@ export function InvestigationWorkspace({
 
   const [data, setData] = useState<InvestigationData>(initialData);
   const [tab, setTab] = useState<Tab>(
-    initialTab === "entities" || initialTab === "graph" || initialTab === "tools"
+    initialTab === "entities" ||
+    initialTab === "graph" ||
+    initialTab === "framework" ||
+    initialTab === "tools"
       ? initialTab
       : "notes",
   );
@@ -100,7 +109,38 @@ export function InvestigationWorkspace({
   const [linkOpen, setLinkOpen] = useState(false);
   const [busy, setBusy] = useState(false);
 
+  const [framework, setFramework] = useState<FrameworkNode>(
+    initialFramework ?? {
+      id: "root",
+      label: initialData.investigation.name,
+      children: [],
+    },
+  );
+  const [fwSaveState, setFwSaveState] = useState<"saved" | "saving" | "error">("saved");
+  const fwFirst = useRef(true);
+
   const { investigation, notes, entities, relations } = data;
+
+  useEffect(() => {
+    if (fwFirst.current) {
+      fwFirst.current = false;
+      return;
+    }
+    if (readOnly) return;
+    setFwSaveState("saving");
+    const timer = window.setTimeout(async () => {
+      try {
+        await api(`/api/investigations/${investigation.id}/framework`, {
+          method: "PUT",
+          body: JSON.stringify({ tree: framework }),
+        });
+        setFwSaveState("saved");
+      } catch {
+        setFwSaveState("error");
+      }
+    }, 800);
+    return () => window.clearTimeout(timer);
+  }, [framework, investigation.id, readOnly]);
 
   const syncUrl = useCallback(
     (next: { tab?: Tab; note?: string | null; entity?: string | null }) => {
@@ -743,6 +783,15 @@ export function InvestigationWorkspace({
               onOpenNote={openNote}
             />
           </div>
+        )}
+
+        {tab === "framework" && (
+          <FrameworkView
+            tree={framework}
+            onChange={setFramework}
+            readOnly={readOnly}
+            saveState={fwSaveState}
+          />
         )}
 
         {tab === "tools" && (

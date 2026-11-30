@@ -13,10 +13,10 @@ function resolveDbPath(): string {
 }
 
 function migrate(db: DatabaseSync) {
+  db.exec("PRAGMA busy_timeout = 5000;");
   db.exec(`
     PRAGMA journal_mode = WAL;
     PRAGMA foreign_keys = ON;
-    PRAGMA busy_timeout = 5000;
 
     CREATE TABLE IF NOT EXISTS users (
       id TEXT PRIMARY KEY,
@@ -108,6 +108,12 @@ function migrate(db: DatabaseSync) {
       updated_at TEXT NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_id);
+
+    CREATE TABLE IF NOT EXISTS frameworks (
+      investigation_id TEXT PRIMARY KEY REFERENCES investigations(id) ON DELETE CASCADE,
+      data TEXT NOT NULL DEFAULT '{}',
+      updated_at TEXT NOT NULL
+    );
   `);
 }
 

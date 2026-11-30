@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { InvestigationWorkspace } from "@/components/app/investigation-workspace";
 import { requireUser } from "@/lib/auth";
-import { getInvestigationData } from "@/lib/data";
+import { getFrameworkTree, getInvestigationData } from "@/lib/data";
 import { getAccessInfo } from "@/lib/subscription";
 
 export const runtime = "nodejs";
@@ -26,6 +26,7 @@ export default async function InvestigationPage({ params, searchParams }: PagePr
   const access = getAccessInfo(user.id);
   const data = getInvestigationData(user.id, id);
   if (!data) notFound();
+  const framework = getFrameworkTree(user.id, id);
 
   return (
     <InvestigationWorkspace
@@ -34,6 +35,7 @@ export default async function InvestigationPage({ params, searchParams }: PagePr
       initialTab={query.tab}
       initialNote={query.note}
       initialEntity={query.entity}
+      initialFramework={framework}
     />
   );
 }

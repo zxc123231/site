@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { ENTITY_TYPES } from "./entity-meta";
-import type { EntityType } from "./types";
+import type { EntityType, FrameworkNode } from "./types";
 
 const email = z.string().trim().toLowerCase().email("Укажите корректный email").max(120);
 const password = z
@@ -129,3 +129,16 @@ export const searchSchema = z.object({
 
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+
+export const frameworkNodeSchema: z.ZodType<FrameworkNode> = z.lazy(() =>
+  z.object({
+    id: z.string().min(1).max(80),
+    label: z.string().trim().min(1, "Укажите название узла").max(120),
+    url: z.string().trim().max(500).optional(),
+    children: z.array(frameworkNodeSchema).max(200),
+  }),
+);
+
+export const frameworkSaveSchema = z.object({
+  tree: frameworkNodeSchema,
+});

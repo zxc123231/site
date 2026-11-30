@@ -6,6 +6,7 @@ import type {
   EntityRisk,
   EntityStatus,
   EntityType,
+  FrameworkNode,
   Investigation,
   InvestigationData,
   InvestigationSummary,
@@ -735,4 +736,32 @@ export function createStarterWorkspace(userId: string): string {
   });
 
   return investigation.id;
+}
+
+export function getFrameworkTree(
+  userId: string,
+  investigationId: string,
+): FrameworkNode | null {
+  if (!getInvestigationForUser(userId, investigationId)) return null;
+  const row = db
+    .prepare("SELECT data FROM frameworks WHERE investigation_id = ?")
+    .get(investigationId) as { data: string } | undefined;
+  if (!row) return null;
+  return safeJsonParse<FrameworkNode | null>(row.data, null);
+}
+
+export function saveFrameworkTree(
+  userId: string,
+  investigationId: string,
+  tree: FrameworkNode,
+): boolean {
+  if (!getInvestigationForUser(userId, investigationId)) return false;
+  const now = new Date().toISOString();
+  db.prepare(
+    `INSERT INTO frameworks (investigation_id, data, updated_at)
+     VALUES (?, ?, ?)
+     ON CONFLICT(investigation_id) DO UPDATE SET data = excluded.data, updated_at = excluded.updated_at`,
+  ).run(investigationId, JSON.stringify(tree), now);
+  touchInvestigation(investigationId);
+  return true;
 }
