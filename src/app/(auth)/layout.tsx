@@ -41,7 +41,7 @@ export default function AuthLayout({
             <div className="mt-8 space-y-3">
               {[
                 { icon: Network, text: "Граф связей, который собирается из ваших заметок" },
-                { icon: Fingerprint, text: "Извлечение IOC и проверка публичной инфраструктуры" },
+                { icon: Fingerprint, text: "Фреймворк проверки гипотез и уровни уверенности" },
                 { icon: ShieldCheck, text: "Только открытые источники и законные методы" },
               ].map((item) => (
                 <div key={item.text} className="flex items-center gap-3 text-[12px] text-muted">

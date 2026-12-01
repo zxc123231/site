@@ -96,7 +96,7 @@ export function buildFrameworkTemplate(rootLabel = "OSINT-фреймворк"): 
       leaf("DeepL", "https://deepl.com"),
       leaf("Google Translate", "https://translate.google.com"),
     ]),
-    node("Инструменты аналитика", [
+    node("Справочники аналитика", [
       leaf("IntelTechniques", "https://inteltechniques.com"),
       leaf("OSINT Framework (справочник)", "https://osintframework.com"),
       leaf("Граф связей DrosGraph (внутри)"),

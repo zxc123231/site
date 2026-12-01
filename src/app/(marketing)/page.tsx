@@ -18,7 +18,6 @@ import {
   Network,
   NotebookPen,
   Radar,
-  ScanSearch,
   ShieldCheck,
   Sparkles,
   Waypoints,
@@ -28,14 +27,12 @@ import { PricingCards } from "@/components/marketing/pricing-cards";
 import { BRAND } from "@/lib/brand";
 
 const SOURCE_CHIPS = [
-  "DNS",
-  "RDAP / WHOIS",
   "Открытый веб",
-  "IOC",
+  "Реестры",
   "Markdown",
   "Граф связей",
+  "Фреймворк",
   "Telegram",
-  "Реестры",
 ];
 
 const FEATURES = [
@@ -53,16 +50,6 @@ const FEATURES = [
     icon: NotebookPen,
     title: "Заметки как в Obsidian",
     text: "Markdown, wiki-ссылки, backlinks, теги и папки. Ваши знания остаются переносимыми.",
-  },
-  {
-    icon: ScanSearch,
-    title: "IOC из текста",
-    text: "Нажмите одну кнопку — DrosGraph найдёт домены, IP, email, хеши и кошельки прямо в заметке.",
-  },
-  {
-    icon: Globe2,
-    title: "Проверка инфраструктуры",
-    text: "DNS и RDAP/WHOIS по публичным реестрам прямо в рабочем пространстве, без переключения вкладок.",
   },
   {
     icon: ShieldCheck,
@@ -86,9 +73,9 @@ const STEPS = [
   },
   {
     number: "03",
-    icon: Radar,
+    icon: ShieldCheck,
     title: "Проверьте",
-    text: "Уточняйте домены и IP через DNS и RDAP. Отделяйте подтверждённое от предположений.",
+    text: "Сопоставляйте факты, фиксируйте уверенность и отделяйте подтверждённое от предположений.",
   },
   {
     number: "04",
@@ -125,12 +112,12 @@ const FAQ = [
   {
     question: "Это просто копия Obsidian?",
     answer:
-      "Мы используем знакомую механику заметок и связей, но строим рабочий контур под OSINT: сущности с атрибутами, уровни риска и уверенности, граф, извлечение IOC и проверка инфраструктуры. Obsidian остаётся отличным инструментом для знаний; DrosGraph — для исследований.",
+      "Мы используем знакомую механику заметок и связей, но строим рабочий контур под OSINT: сущности с атрибутами, уровни риска и уверенности, граф и фреймворк проверки гипотез. Obsidian остаётся отличным инструментом для знаний; DrosGraph — для исследований.",
   },
   {
     question: "Какие источники использует платформа?",
     answer:
-      "На старте — публичные DNS (через DNS-over-HTTPS) и RDAP/WHOIS. Дальше добавим безопасные интеграции с открытыми реестрами и поисковыми источниками. Платформа не работает со слитыми базами, закрытыми каналами и методами социальной инженерии.",
+      "На старте — открытый веб, официальные реестры и собственные наблюдения. Дальше добавим безопасные интеграции с публичными источниками. Платформа не работает со слитыми базами, закрытыми каналами и методами социальной инженерии.",
   },
   {
     question: "Можно ли выгрузить свои данные?",
@@ -403,35 +390,6 @@ export default function LandingPage() {
                   </div>
                 )}
 
-                {feature.title === "IOC из текста" && (
-                  <div className="mt-5 rounded-lg border border-line bg-[#080a10] p-3 font-mono text-[9px] leading-5 text-faint">
-                    <p className="text-faint/80">сканирование заметки…</p>
-                    <p className="mt-1">
-                      <span className="rounded bg-cyan/10 px-1 text-cyan">northwind.example</span>{" "}
-                      <span className="rounded bg-blue-400/10 px-1 text-[#60a5fa]">203.0.113.42</span>
-                    </p>
-                    <p>
-                      <span className="rounded bg-brand/10 px-1 text-brand-soft">
-                        marina.k@northwind.example
-                      </span>
-                    </p>
-                    <p className="mt-1 flex items-center gap-1 text-lime">
-                      <Sparkles className="h-2.5 w-2.5" /> 3 индикатора · добавить в граф
-                    </p>
-                  </div>
-                )}
-
-                {feature.title === "Проверка инфраструктуры" && (
-                  <div className="mt-5 rounded-lg border border-line bg-[#080a10] p-3 font-mono text-[9px] leading-5 text-faint">
-                    <p>
-                      <span className="text-emerald">$</span> drosgraph rdap northwind.example
-                    </p>
-                    <p className="text-ink/70">регистратор: Namecheap</p>
-                    <p className="text-ink/70">создан: 2021-04-12</p>
-                    <p className="text-cyan">статус: clientTransferProhibited</p>
-                  </div>
-                )}
-
                 {feature.title === "Этика по умолчанию" && (
                   <div className="mt-5 flex items-center gap-2 rounded-lg border border-emerald/15 bg-emerald/[0.04] px-3 py-2.5">
                     <ShieldCheck className="h-4 w-4 text-emerald" />
@@ -520,7 +478,7 @@ export default function LandingPage() {
                 <div className="mt-4 space-y-2 text-[12px] text-muted">
                   <p className="flex gap-2">
                     <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald" />
-                    Домен и A-запись подтверждены публичным RDAP.
+                    Домен подтверждён публичной регистрационной записью.
                   </p>
                   <p className="flex gap-2">
                     <Check className="mt-0.5 h-3 w-3 shrink-0 text-emerald" />
@@ -640,7 +598,7 @@ export default function LandingPage() {
                 status: "Сейчас",
                 tone: "text-lime border-lime/25 bg-lime/[0.06]",
                 title: "Web-воркспейс",
-                text: "Заметки, сущности, граф, IOC, DNS/RDAP, аккаунты и подписка в демо-режиме.",
+                text: "Заметки, сущности, граф, фреймворк, аккаунты и подписка в демо-режиме.",
                 icon: Globe2,
               },
               {

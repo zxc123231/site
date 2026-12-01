@@ -7,7 +7,7 @@ export const BRAND = {
   shortName: "DrosGraph",
   tagline: "OSINT-пространство для ясной картины",
   description:
-    "Рабочее пространство для OSINT-аналитика: заметки, сущности, граф связей и инструменты проверки — в одном месте.",
+    "Рабочее пространство для OSINT-аналитика: заметки, сущности, граф связей и фреймворк проверки гипотез — в одном месте.",
   domain: "drosgraph.local",
   supportEmail: "hello@drosgraph.local",
 } as const;

@@ -121,7 +121,7 @@ export function HeroPreview() {
                 Trial · 7 дней
               </div>
               <p className="mt-1 text-[9px] leading-4 text-faint">
-                Полный доступ к графу и инструментам
+                Полный доступ к графу и фреймворку
               </p>
             </div>
           </aside>
@@ -277,10 +277,10 @@ export function HeroPreview() {
                   <div className="absolute bottom-3 left-3 rounded-lg border border-white/[0.07] bg-[#0b0e15]/95 p-2 backdrop-blur">
                     <p className="flex items-center gap-1 text-[8px] text-faint">
                       <Sparkles className="h-2.5 w-2.5 text-brand" />
-                      IOC-кандидаты
+                      Связанные сущности
                     </p>
                     <p className="mt-1 font-mono text-[9px] text-ink">
-                      12 адресов и доменов
+                      12 сущностей и связей
                     </p>
                   </div>
                 </div>
@@ -345,7 +345,7 @@ export function HeroPreview() {
             <div className="mt-5 border-t border-white/[0.06] pt-3">
               <div className="flex items-center gap-1.5 text-[9px] text-emerald">
                 <CheckCircle2 className="h-3 w-3" />
-                RDAP подтверждён
+                Источник подтверждён
               </div>
               <div className="mt-2 flex items-center gap-1.5 text-[9px] text-muted">
                 <FileText className="h-3 w-3 text-faint" />
@@ -362,8 +362,8 @@ export function HeroPreview() {
             <CheckCircle2 className="h-3.5 w-3.5" />
           </span>
           <div>
-            <p className="text-[10px] font-medium text-ink">RDAP проверен</p>
-            <p className="text-[8px] text-faint">домен · 12.04.2021</p>
+            <p className="text-[10px] font-medium text-ink">Источник проверен</p>
+            <p className="text-[8px] text-faint">открытый источник · 12.04.2021</p>
           </div>
         </div>
       </div>
@@ -371,7 +371,7 @@ export function HeroPreview() {
       <div className="absolute -right-4 bottom-16 z-10 hidden animate-float rounded-xl border border-white/[0.08] bg-[#0d1018]/95 p-3 shadow-2xl backdrop-blur-md [animation-delay:1.2s] xl:block">
         <p className="flex items-center gap-1.5 text-[9px] text-faint">
           <Radar className="h-3 w-3 text-cyan" />
-          Новый IOC
+          Новая сущность
         </p>
         <p className="mt-1 font-mono text-[10px] text-cyan">nordwind-logistics.example</p>
         <p className="mt-1 text-[8px] text-rose">lookalike · высокий риск</p>

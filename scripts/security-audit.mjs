@@ -330,12 +330,6 @@ async function main() {
   });
   record("SQLi в поле email блокируется валидацией", loginSqli.status === 422, `HTTP ${loginSqli.status}`);
 
-  const lookupSqli = await req(
-    `/api/tools/lookup?type=dns&query=${encodeURIComponent("' OR 1=1 --")}`,
-    { cookie: securityCookie },
-  );
-  record("SQLi/SSRF-строка в lookup отклоняется", lookupSqli.status === 422, `HTTP ${lookupSqli.status}`);
-
   const dbStillWorks = await req("/api/search?q=SECRET", { cookie: securityCookie });
   record("База данных жива после SQLi-нагрузки", dbStillWorks.status === 200 && dbStillWorks.json?.notes?.length === 1);
 
@@ -699,12 +693,6 @@ async function main() {
   record("Заголовок Permissions-Policy", Boolean(headers.get("permissions-policy")), headers.get("permissions-policy") ?? "нет");
   record("Заголовок Content-Security-Policy", Boolean(headers.get("content-security-policy")), headers.get("content-security-policy") ?? "нет");
   record("Заголовок Strict-Transport-Security", Boolean(headers.get("strict-transport-security")), headers.get("strict-transport-security") ?? "нет");
-
-  // ---------- SSRF ----------
-  const ssrfLocal = await req("/api/tools/lookup?type=domain&query=localhost", { cookie: securityCookie });
-  const ssrfMeta = await req("/api/tools/lookup?type=domain&query=169.254.169.254", { cookie: securityCookie });
-  record("SSRF: localhost отклоняется", ssrfLocal.status === 422, `HTTP ${ssrfLocal.status}`);
-  record("SSRF: метаданные как домен отклоняются", ssrfMeta.status === 422, `HTTP ${ssrfMeta.status}`);
 
   // ---------- Уборка ----------
   const delInv = await req(`/api/investigations/${investigationId}`, {

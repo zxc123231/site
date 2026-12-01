@@ -13,7 +13,6 @@ import {
   PencilLine,
   Pin,
   Plus,
-  Radar,
   Search,
   Settings2,
   Trash2,
@@ -25,7 +24,6 @@ import { EntityIcon } from "@/components/app/entity-icon";
 import { EntityForm } from "@/components/app/entity-form";
 import { EntityDetail } from "@/components/app/entity-detail";
 import { RelationForm } from "@/components/app/relation-form";
-import { ToolsPanel, type LookupRequest } from "@/components/app/tools-panel";
 import { Modal } from "@/components/ui/modal";
 import { useToast } from "@/components/ui/toast";
 import { api, ApiClientError } from "@/lib/api-client";
@@ -39,26 +37,16 @@ import type {
   Note,
   Relation,
 } from "@/lib/types";
-import type { Ioc } from "@/lib/utils";
 import { cn, formatDateTime } from "@/lib/utils";
 
-type Tab = "notes" | "entities" | "graph" | "framework" | "tools";
+type Tab = "notes" | "entities" | "graph" | "framework";
 
 const TABS: Array<{ id: Tab; label: string; icon: typeof FileText }> = [
   { id: "notes", label: "Заметки", icon: FileText },
   { id: "entities", label: "Сущности", icon: Network },
   { id: "graph", label: "Граф", icon: Crosshair },
   { id: "framework", label: "Фреймворк", icon: GitBranch },
-  { id: "tools", label: "Инструменты", icon: Radar },
 ];
-
-const IOC_ENTITY_TYPE: Record<Ioc["type"], EntityType> = {
-  domain: "domain",
-  ip: "ip",
-  email: "email",
-  wallet: "wallet",
-  hash: "hash",
-};
 
 const COLORS = ["#a78bfa", "#22d3ee", "#a3e635", "#fbbf24", "#f472b6", "#94a3b8"];
 
@@ -85,8 +73,7 @@ export function InvestigationWorkspace({
   const [tab, setTab] = useState<Tab>(
     initialTab === "entities" ||
     initialTab === "graph" ||
-    initialTab === "framework" ||
-    initialTab === "tools"
+    initialTab === "framework"
       ? initialTab
       : "notes",
   );
@@ -104,7 +91,6 @@ export function InvestigationWorkspace({
   const [entityFormNoteId, setEntityFormNoteId] = useState<string | undefined>();
   const [relationOpen, setRelationOpen] = useState(false);
   const [relationSource, setRelationSource] = useState<string | null>(null);
-  const [lookupRequest, setLookupRequest] = useState<LookupRequest | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -302,60 +288,6 @@ export function InvestigationWorkspace({
     }
   }
 
-  async function addIoc(ioc: Ioc, noteId: string) {
-    if (readOnly) return;
-    const type = IOC_ENTITY_TYPE[ioc.type];
-    const duplicate = entities.find(
-      (entity) => entity.type === type && entity.name.toLowerCase() === ioc.value.toLowerCase(),
-    );
-    if (duplicate) {
-      setData((current) => ({
-        ...current,
-        notes: current.notes.map((note) =>
-          note.id === noteId && !note.entityIds.includes(duplicate.id)
-            ? { ...note, entityIds: [...note.entityIds, duplicate.id] }
-            : note,
-        ),
-      }));
-      try {
-        const note = notes.find((item) => item.id === noteId);
-        await api(`/api/notes/${noteId}`, {
-          method: "PATCH",
-          body: JSON.stringify({
-            entityIds: [...new Set([...(note?.entityIds ?? []), duplicate.id])],
-          }),
-        });
-        toast({ title: "Сущность уже есть", description: "Связал с заметкой." });
-      } catch (caught) {
-        handleError(caught, "Не удалось связать сущность.");
-      }
-      return;
-    }
-    try {
-      const res = await api<{ entity: Entity }>("/api/entities", {
-        method: "POST",
-        body: JSON.stringify({
-          investigationId: investigation.id,
-          type,
-          name: ioc.value,
-          noteId,
-          description: "Извлечено из текста заметки.",
-        }),
-      });
-      setData((current) => ({
-        ...current,
-        entities: [...current.entities, res.entity],
-        notes: current.notes.map((note) =>
-          note.id === noteId ? { ...note, entityIds: [...note.entityIds, res.entity.id] } : note,
-        ),
-      }));
-      toast({ title: "Индикатор добавлен", description: ioc.value });
-      router.refresh();
-    } catch (caught) {
-      handleError(caught, "Не удалось добавить индикатор.");
-    }
-  }
-
   /* ---------------- relations ---------------- */
 
   function handleRelationCreated(relation: Relation) {
@@ -376,15 +308,6 @@ export function InvestigationWorkspace({
     } catch (caught) {
       handleError(caught, "Не удалось удалить связь.");
     }
-  }
-
-  function lookupEntity(entity: Entity) {
-    setLookupRequest({
-      query: entity.name,
-      type: entity.type === "ip" ? "ip" : "domain",
-      nonce: Date.now(),
-    });
-    switchTab("tools");
   }
 
   /* ---------------- derived ---------------- */
@@ -753,7 +676,6 @@ export function InvestigationWorkspace({
                   }}
                   onDelete={() => void deleteEntity(activeEntity.id)}
                   onOpenNote={openNote}
-                  onLookup={lookupEntity}
                   onCreateRelation={(entity) => {
                     setRelationSource(entity.id);
                     setRelationOpen(true);
@@ -791,15 +713,6 @@ export function InvestigationWorkspace({
             onChange={setFramework}
             readOnly={readOnly}
             saveState={fwSaveState}
-          />
-        )}
-
-        {tab === "tools" && (
-          <ToolsPanel
-            notes={notes}
-            readOnly={readOnly}
-            onAddIoc={(ioc, noteId) => void addIoc(ioc, noteId)}
-            request={lookupRequest}
           />
         )}
       </div>

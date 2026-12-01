@@ -5,7 +5,6 @@ import {
   FileText,
   Link2,
   PencilLine,
-  Radar,
   ShieldAlert,
   Trash2,
   X,
@@ -30,7 +29,6 @@ export function EntityDetail({
   onEdit,
   onDelete,
   onOpenNote,
-  onLookup,
   onCreateRelation,
   onDeleteRelation,
 }: {
@@ -43,7 +41,6 @@ export function EntityDetail({
   onEdit: () => void;
   onDelete: () => void;
   onOpenNote: (noteId: string) => void;
-  onLookup: (entity: Entity) => void;
   onCreateRelation: (entity: Entity) => void;
   onDeleteRelation: (relationId: string) => void;
 }) {
@@ -53,7 +50,6 @@ export function EntityDetail({
     (relation) => relation.sourceId === entity.id || relation.targetId === entity.id,
   );
   const nameOf = (id: string) => entities.find((item) => item.id === id)?.name ?? "—";
-  const canLookup = entity.type === "domain" || entity.type === "ip";
   const attributeEntries = Object.entries(entity.attributes);
 
   return (
@@ -214,11 +210,6 @@ export function EntityDetail({
 
       {!readOnly && (
         <div className="flex flex-wrap items-center gap-2 border-t border-line px-4 py-3">
-          {canLookup && (
-            <button type="button" onClick={() => onLookup(entity)} className="btn btn-ghost btn-xs">
-              <Radar className="h-3 w-3" /> Проверить
-            </button>
-          )}
           <button type="button" onClick={() => onCreateRelation(entity)} className="btn btn-ghost btn-xs">
             <Link2 className="h-3 w-3" /> Связь
           </button>
