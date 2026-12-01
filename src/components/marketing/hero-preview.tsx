@@ -118,7 +118,7 @@ export function HeroPreview() {
             <div className="mt-6 rounded-lg border border-white/[0.06] bg-white/[0.025] p-2.5">
               <div className="flex items-center gap-1.5 text-[9px] font-medium text-lime">
                 <span className="h-1.5 w-1.5 rounded-full bg-lime animate-pulse-soft" />
-                Trial · 7 дней
+                Пробный доступ · 7 дней
               </div>
               <p className="mt-1 text-[9px] leading-4 text-faint">
                 Полный доступ к графу и фреймворку
