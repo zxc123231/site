@@ -69,8 +69,39 @@ npm run lint    # ESLint
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` | SMTP-сервер и порт |
 | `SMTP_USER`, `SMTP_PASS` | логин и пароль приложения почтового ящика |
 | `MAIL_FROM` | отправитель в письмах (по умолчанию `SMTP_USER`) |
+| `TRUST_PROXY` | `true` только за доверенным прокси (nginx/Vercel/Cloudflare) — иначе IP в rate limit подделывается |
 
 Тарифы и цены задаются в `src/lib/plans.ts`.
+
+### Почта через Gmail
+
+Gmail не принимает обычный пароль аккаунта (`535-5.7.8 Username and Password not accepted`).
+Нужен **пароль приложения**:
+
+1. Включите двухэтапную аутентификацию в аккаунте Google.
+2. Откройте https://myaccount.google.com/apppasswords.
+3. Создайте пароль для «Почта» и вставьте 16-значный код в `SMTP_PASS`.
+4. Поставьте `MAIL_MODE=smtp` и перезапустите `npm run dev`.
+
+Проверка отправки без запуска приложения:
+
+```bash
+node --env-file=.env.local scripts/test-smtp.mjs
+```
+
+Пока SMTP не настроен, используйте `MAIL_MODE=mock`: код подтверждения показывается
+на странице `/verify` и печатается в консоль сервера.
+
+### Проверка безопасности
+
+```bash
+node scripts/security-audit.mjs
+```
+
+Скрипт создаёт аккаунт `security@drosgraph.local` (пароль в конце вывода), проверяет
+IDOR, SQL-инъекции, XSS, CSRF, SSRF, rate limit, сессии и заголовки, затем удаляет
+временные аккаунты. Запускать только против локального dev-сервера.
+
 
 ## Структура
 

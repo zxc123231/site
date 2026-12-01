@@ -30,7 +30,13 @@ export async function GET(request: Request) {
     const email = (url.searchParams.get("email") ?? "").trim().toLowerCase();
     if (!email) throw new ApiError(422, "Укажите email");
     const user = findUserByEmail(email);
-    if (!user) throw new ApiError(404, "Аккаунт не найден");
+    // Не раскрываем существование аккаунта: для неизвестной почты тот же ответ.
+    if (!user) {
+      return NextResponse.json(
+        { verified: false },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
 
     let devCode: string | undefined;
     if (mailMode() === "mock") {
@@ -57,6 +63,21 @@ export async function POST(request: Request) {
       throw new ApiError(429, `Слишком много попыток. Подождите ${limit.retryAfterSeconds} с.`);
     }
     const input = await readValidated(request, verifySchema);
+    const emailLimit = checkRateLimit(`verify:email:${input.email}`, 10, 15 * 60 * 1000);
+    if (!emailLimit.allowed) {
+      throw new ApiError(
+        429,
+        `Слишком много попыток для этого адреса. Подождите ${emailLimit.retryAfterSeconds} с.`,
+      );
+    }
+    const existing = findUserByEmail(input.email);
+    if (existing?.email_verified) {
+      throw new ApiError(
+        409,
+        "Почта уже подтверждена. Войдите в аккаунт.",
+        "ALREADY_VERIFIED",
+      );
+    }
     const user = confirmEmailCode(input.email, input.code);
     if (!user) {
       throw new ApiError(400, "Неверный или просроченный код. Запросите новый.", "BAD_CODE");

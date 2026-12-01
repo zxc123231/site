@@ -30,6 +30,13 @@ export async function POST(request: Request) {
     }
 
     const input = await readValidated(request, forgotSchema);
+    const emailLimit = checkRateLimit(`forgot:email:${input.email}`, 5, 15 * 60 * 1000);
+    if (!emailLimit.allowed) {
+      throw new ApiError(
+        429,
+        `Слишком много писем на этот адрес. Повторите через ${emailLimit.retryAfterSeconds} с.`,
+      );
+    }
     const user = findUserByEmail(input.email);
 
     // Не раскрываем, существует ли аккаунт: ответ одинаковый в любом случае.

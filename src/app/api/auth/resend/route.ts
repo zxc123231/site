@@ -26,6 +26,13 @@ export async function POST(request: Request) {
       throw new ApiError(429, `Письмо уже отправлено. Подождите ${limit.retryAfterSeconds} с.`);
     }
     const input = await readValidated(request, resendSchema);
+    const emailLimit = checkRateLimit(`resend:email:${input.email}`, 3, 15 * 60 * 1000);
+    if (!emailLimit.allowed) {
+      throw new ApiError(
+        429,
+        `Письмо уже отправлено. Подождите ${emailLimit.retryAfterSeconds} с.`,
+      );
+    }
     const user = findUserByEmail(input.email);
     if (!user) throw new ApiError(404, "Аккаунт не найден");
     if (user.email_verified) {

@@ -33,6 +33,13 @@ export async function POST(request: Request) {
     }
 
     const input = await readValidated(request, registerSchema);
+    const emailLimit = checkRateLimit(`register:email:${input.email}`, 5, 15 * 60 * 1000);
+    if (!emailLimit.allowed) {
+      throw new ApiError(
+        429,
+        `Слишком много попыток для этого адреса. Повторите через ${emailLimit.retryAfterSeconds} с.`,
+      );
+    }
     const existing = findUserByEmail(input.email);
     if (existing?.email_verified) {
       throw new ApiError(409, "Аккаунт с таким email уже существует", "EMAIL_TAKEN");

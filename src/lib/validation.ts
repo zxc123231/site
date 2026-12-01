@@ -14,7 +14,11 @@ const entityTypeEnum = z.enum(
   ENTITY_TYPES as [EntityType, ...EntityType[]],
 );
 
-const attributes = z.record(z.string().max(60), z.string().max(1000));
+const attributes = z
+  .record(z.string().max(60), z.string().max(1000))
+  .refine((value) => Object.keys(value).length <= 50, {
+    message: "Слишком много атрибутов (максимум 50)",
+  });
 
 export const registerSchema = z.object({
   name: z.string().trim().min(2, "Имя должно быть не короче 2 символов").max(60),
@@ -130,15 +134,53 @@ export const searchSchema = z.object({
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
 
+const frameworkUrl = z
+  .string()
+  .trim()
+  .max(500)
+  .refine((value) => value === "" || /^https?:\/\//i.test(value), {
+    message: "Ссылка должна начинаться с http:// или https://",
+  });
+
 export const frameworkNodeSchema: z.ZodType<FrameworkNode> = z.lazy(() =>
   z.object({
     id: z.string().min(1).max(80),
     label: z.string().trim().min(1, "Укажите название узла").max(120),
-    url: z.string().trim().max(500).optional(),
+    url: frameworkUrl.optional(),
     children: z.array(frameworkNodeSchema).max(200),
   }),
 );
 
-export const frameworkSaveSchema = z.object({
-  tree: frameworkNodeSchema,
-});
+export const frameworkSaveSchema = z
+  .object({ tree: frameworkNodeSchema })
+  .superRefine((value, ctx) => {
+    let nodes = 0;
+    let maxDepth = 0;
+    const stack: Array<{ node: FrameworkNode; depth: number }> = [
+      { node: value.tree, depth: 1 },
+    ];
+    while (stack.length > 0) {
+      const current = stack.pop();
+      if (!current) break;
+      nodes += 1;
+      if (current.depth > maxDepth) maxDepth = current.depth;
+      if (nodes > 3000 || maxDepth > 20) break;
+      for (const child of current.node.children) {
+        stack.push({ node: child, depth: current.depth + 1 });
+      }
+    }
+    if (nodes > 3000) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["tree"],
+        message: "Слишком большое дерево (максимум 3000 узлов)",
+      });
+    }
+    if (maxDepth > 20) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["tree"],
+        message: "Слишком глубокая вложенность (максимум 20 уровней)",
+      });
+    }
+  });

@@ -2,7 +2,7 @@
 
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { WIKI_LINK_RE } from "@/lib/utils";
+import { WIKI_LINK_RE, safeExternalUrl } from "@/lib/utils";
 import { cn } from "@/lib/utils";
 
 export function MarkdownPreview({
@@ -63,10 +63,32 @@ export function MarkdownPreview({
                 </a>
               );
             }
+            const target =
+              href && (href.startsWith("/") || href.startsWith("#"))
+                ? href
+                : safeExternalUrl(href);
+            if (!target) {
+              return <span {...props}>{children}</span>;
+            }
             return (
-              <a href={href} target="_blank" rel="noreferrer noopener" {...props}>
+              <a href={target} target="_blank" rel="noreferrer noopener" {...props}>
                 {children}
               </a>
+            );
+          },
+          img({ src, alt, ...props }) {
+            // react-markdown вычищает javascript:-ссылки в пустую строку —
+            // не рендерим «битую» картинку и не шлём лишний запрос.
+            if (!src) return null;
+            return (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={src}
+                alt={alt ?? ""}
+                loading="lazy"
+                referrerPolicy="no-referrer"
+                {...props}
+              />
             );
           },
         }}

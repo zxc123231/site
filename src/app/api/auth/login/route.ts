@@ -3,7 +3,7 @@ import {
   createSession,
   findUserByEmail,
   sessionCookie,
-  verifyUserPassword,
+  verifyLoginPassword,
 } from "@/lib/auth";
 import {
   ApiError,
@@ -30,9 +30,18 @@ export async function POST(request: Request) {
     }
 
     const input = await readValidated(request, loginSchema);
-    const user = findUserByEmail(input.email);
+    const emailLimit = checkRateLimit(`login:email:${input.email}`, 10, 10 * 60 * 1000);
+    if (!emailLimit.allowed) {
+      throw new ApiError(
+        429,
+        `Слишком много попыток входа. Повторите через ${emailLimit.retryAfterSeconds} с.`,
+      );
+    }
 
-    if (!user || !verifyUserPassword(user, input.password)) {
+    const user = findUserByEmail(input.email);
+    const passwordOk = verifyLoginPassword(user, input.password);
+
+    if (!user || !passwordOk) {
       throw new ApiError(401, "Неверный email или пароль");
     }
 

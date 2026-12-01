@@ -36,6 +36,19 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
+// Фиктивный хеш нужен, чтобы проверка пароля для несуществующего email
+// занимала столько же времени, сколько для существующего (защита от
+// определения аккаунта по времени ответа).
+const DUMMY_PASSWORD_HASH = hashPassword("drosgraph-timing-safe-dummy");
+
+export function verifyLoginPassword(row: UserRow | null, password: string): boolean {
+  return verifyPassword(password, row?.password_hash ?? DUMMY_PASSWORD_HASH);
+}
+
+export function deleteSessionsForUser(userId: string): void {
+  db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
+}
+
 export function createSession(userId: string): { token: string; expiresAt: string } {
   const token = randomBytes(32).toString("base64url");
   const now = new Date();
@@ -164,7 +177,8 @@ export function issueVerificationCode(userId: string): { code: string; expiresAt
 export function confirmEmailCode(email: string, code: string): PublicUser | null {
   const row = findUserByEmail(email);
   if (!row) return null;
-  if (row.email_verified) return mapUser(row);
+  // Подтверждённая почта не должна давать новую сессию по произвольному коду.
+  if (row.email_verified) return null;
   if (!row.verification_code || row.verification_code !== code.trim()) return null;
   if (!row.verification_expires || new Date(row.verification_expires).getTime() < Date.now()) {
     return null;

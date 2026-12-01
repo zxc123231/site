@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { buildFrameworkTemplate } from "@/lib/framework-template";
 import type { FrameworkNode } from "@/lib/types";
-import { cn } from "@/lib/utils";
+import { cn, safeExternalUrl } from "@/lib/utils";
 
 const ROW = 30;
 const COL = 212;
@@ -149,6 +149,7 @@ export function FrameworkView({
   }
 
   const total = countNodes(tree);
+  const selectedUrl = safeExternalUrl(selected?.url);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -237,9 +238,9 @@ export function FrameworkView({
           >
             <Plus className="h-3 w-3" /> Дочерний
           </button>
-          {selected.url && (
+          {selectedUrl && (
             <a
-              href={selected.url}
+              href={selectedUrl}
               target="_blank"
               rel="noreferrer noopener"
               className="btn btn-subtle btn-xs"

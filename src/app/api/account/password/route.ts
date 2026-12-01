@@ -1,5 +1,10 @@
 import { NextResponse } from "next/server";
-import { updatePassword } from "@/lib/auth";
+import {
+  createSession,
+  deleteSessionsForUser,
+  sessionCookie,
+  updatePassword,
+} from "@/lib/auth";
 import {
   ApiError,
   assertSameOrigin,
@@ -20,7 +25,13 @@ export async function POST(request: Request) {
     if (!ok) {
       throw new ApiError(400, "Текущий пароль указан неверно");
     }
-    return NextResponse.json({ ok: true });
+
+    // Пароль изменён — завершаем все старые сессии и выдаём новую.
+    deleteSessionsForUser(user.id);
+    const session = createSession(user.id);
+    const response = NextResponse.json({ ok: true });
+    response.cookies.set(sessionCookie(session.token, session.expiresAt));
+    return response;
   } catch (error) {
     return handleRouteError(error);
   }

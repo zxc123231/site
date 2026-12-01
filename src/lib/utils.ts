@@ -156,6 +156,38 @@ export function safeJsonParse<T>(value: string, fallback: T): T {
   }
 }
 
+/**
+ * Безопасный внутренний путь для редиректа после входа/регистрации.
+ * Отсекает open redirect: `//evil.com`, `/\evil.com`, `%2f%2f`, управляющие символы.
+ */
+export function safeInternalPath(
+  value: string | null | undefined,
+  fallback = "/dashboard",
+): string {
+  if (!value || !value.startsWith("/") || value.startsWith("//")) return fallback;
+  if (value.includes("\\") || /[\u0000-\u001f\u007f]/.test(value)) return fallback;
+  const path = value.split(/[?#]/, 1)[0] ?? "";
+  if (/%2f|%5c/i.test(path)) return fallback;
+  try {
+    const url = new URL(value, "https://drosgraph.invalid");
+    if (url.origin !== "https://drosgraph.invalid") return fallback;
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Внешняя ссылка: разрешаем только http/https, иначе null. */
+export function safeExternalUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 export function daysBetween(fromIso: string, toIso: string): number {
   const from = new Date(fromIso).getTime();
   const to = new Date(toIso).getTime();

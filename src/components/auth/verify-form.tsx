@@ -32,6 +32,7 @@ export function VerifyForm({
   const [resending, setResending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [alreadyVerified, setAlreadyVerified] = useState(false);
 
   const refreshStatus = useCallback(async () => {
     if (!email) return;
@@ -40,15 +41,14 @@ export function VerifyForm({
         `/api/auth/verify?email=${encodeURIComponent(email)}`,
       );
       if (data.verified) {
-        router.push("/dashboard?welcome=1");
-        router.refresh();
+        setAlreadyVerified(true);
         return;
       }
       setDevCode(data.devCode ?? null);
     } catch {
       // молча: покажем ошибку при отправке
     }
-  }, [email, router]);
+  }, [email]);
 
   useEffect(() => {
     void refreshStatus();
@@ -88,8 +88,7 @@ export function VerifyForm({
         { method: "POST", body: JSON.stringify({ email }) },
       );
       if (data.alreadyVerified) {
-        router.push("/dashboard");
-        router.refresh();
+        setAlreadyVerified(true);
         return;
       }
       setDevCode(data.devCode ?? null);
@@ -99,6 +98,35 @@ export function VerifyForm({
     } finally {
       setResending(false);
     }
+  }
+
+  if (alreadyVerified) {
+    return (
+      <div>
+        <div className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3 py-1.5 text-[10px] text-muted">
+          <MailCheck className="h-3 w-3 text-emerald" />
+          Подтверждение почты
+        </div>
+        <h1 className="mt-4 text-3xl font-semibold tracking-[-0.035em] text-ink">
+          Почта уже подтверждена
+        </h1>
+        <p className="mt-2 text-sm leading-6 text-muted">
+          Аккаунт{" "}
+          <span className="font-mono text-ink/90">{email || "уже подтверждён"}</span> готов к
+          работе. Войдите, чтобы продолжить.
+        </p>
+        <Link href="/login" className="btn btn-primary mt-6 w-full">
+          <ArrowRight className="h-4 w-4" />
+          Войти в аккаунт
+        </Link>
+        <p className="mt-6 text-center text-[12px] text-muted">
+          Нужен другой аккаунт?{" "}
+          <Link href="/register" className="font-medium text-brand-soft transition hover:text-white">
+            Зарегистрироваться
+          </Link>
+        </p>
+      </div>
+    );
   }
 
   return (

@@ -28,6 +28,10 @@ export function handleRouteError(error: unknown) {
 }
 
 export async function readJson(request: Request): Promise<unknown> {
+  const length = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(length) && length > 5_000_000) {
+    throw new ApiError(413, "Слишком большой запрос");
+  }
   try {
     return await request.json();
   } catch {
@@ -52,6 +56,12 @@ export async function readValidated<T>(
 }
 
 export function assertSameOrigin(request: Request): void {
+  // Современные браузеры присылают Sec-Fetch-Site. Это дополнительная
+  // защита от CSRF, даже если Origin отсутствует.
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    throw new ApiError(403, "Запрос отклонён: неверный источник");
+  }
   const origin = request.headers.get("origin");
   if (!origin) return;
   const host = request.headers.get("host");
@@ -84,7 +94,21 @@ export async function requireWriter(): Promise<PublicUser> {
   return user;
 }
 
+let warnedAboutProxy = false;
+
 export function getClientIp(request: Request): string {
+  // Заголовки X-Forwarded-For/X-Real-IP легко подделать, если приложение
+  // не стоит за доверенным прокси. По умолчанию не доверяем им.
+  if (process.env.TRUST_PROXY !== "true") {
+    if (process.env.NODE_ENV === "production" && !warnedAboutProxy) {
+      warnedAboutProxy = true;
+      console.warn(
+        "[security] TRUST_PROXY не включён: все клиенты считаются одним IP, " +
+          "rate limit общий. Включите TRUST_PROXY=true за nginx/Vercel/Cloudflare.",
+      );
+    }
+    return "local";
+  }
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0]?.trim() ?? "unknown";
   return request.headers.get("x-real-ip") ?? "local";

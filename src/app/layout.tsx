@@ -53,6 +53,7 @@ export default function RootLayout({
     <html
       lang="ru"
       className={`${GeistSans.variable} ${GeistMono.variable}`}
+      data-scroll-behavior="smooth"
       suppressHydrationWarning
     >
       <body className="min-h-dvh">{children}</body>

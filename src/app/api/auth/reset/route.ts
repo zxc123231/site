@@ -36,6 +36,13 @@ export async function POST(request: Request) {
     }
 
     const input = await readValidated(request, resetSchema);
+    const emailLimit = checkRateLimit(`reset:email:${input.email}`, 10, 15 * 60 * 1000);
+    if (!emailLimit.allowed) {
+      throw new ApiError(
+        429,
+        `Слишком много попыток для этого адреса. Повторите через ${emailLimit.retryAfterSeconds} с.`,
+      );
+    }
     const user = resetPasswordWithCode(input.email, input.code, input.password);
     if (!user) {
       throw new ApiError(
