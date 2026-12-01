@@ -127,6 +127,8 @@ export function getClientIp(request: Request): string {
   }
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0]?.trim() ?? "unknown";
+  const cfConnectingIp = request.headers.get("cf-connecting-ip");
+  if (cfConnectingIp) return cfConnectingIp.trim();
   return request.headers.get("x-real-ip") ?? "local";
 }
 
