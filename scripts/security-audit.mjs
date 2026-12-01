@@ -161,6 +161,15 @@ async function main() {
   const relationId = relation.json?.relation?.id;
   record("Тестовые данные жертвы созданы", Boolean(noteId && entityId && relationId));
 
+  const victimFramework = await req(`/api/investigations/${investigationId}/framework`, {
+    method: "PUT",
+    cookie: securityCookie,
+    body: {
+      tree: { id: "root", label: "SECRET framework", children: [] },
+    },
+  });
+  record("Фреймворк жертвы сохранён для IDOR-проверки", victimFramework.status === 200, `HTTP ${victimFramework.status}`);
+
   // ---------- IDOR: чужой аккаунт ----------
   const idorPage = await req(`/investigations/${investigationId}`, {
     cookie: attackerCookie,
