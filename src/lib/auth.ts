@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "./db";
@@ -36,6 +36,21 @@ function hashToken(token: string): string {
   return createHash("sha256").update(token).digest("hex");
 }
 
+export function hashSessionToken(token: string): string {
+  return hashToken(token);
+}
+
+function hashCode(code: string): string {
+  return createHash("sha256").update(code).digest("hex");
+}
+
+function codeMatches(stored: string | null | undefined, code: string): boolean {
+  if (!stored) return false;
+  const expected = hashCode(code.trim());
+  if (stored.length !== expected.length) return false;
+  return timingSafeEqual(Buffer.from(stored, "hex"), Buffer.from(expected, "hex"));
+}
+
 // Фиктивный хеш нужен, чтобы проверка пароля для несуществующего email
 // занимала столько же времени, сколько для существующего (защита от
 // определения аккаунта по времени ответа).
@@ -49,18 +64,70 @@ export function deleteSessionsForUser(userId: string): void {
   db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
 }
 
-export function createSession(userId: string): { token: string; expiresAt: string } {
+export interface SessionMeta {
+  userAgent?: string | null;
+  ip?: string | null;
+}
+
+export function createSession(
+  userId: string,
+  meta?: SessionMeta,
+): { token: string; expiresAt: string } {
   const token = randomBytes(32).toString("base64url");
   const now = new Date();
   const expiresAt = new Date(now.getTime() + SESSION_DAYS * DAY);
+  const userAgent = meta?.userAgent?.slice(0, 250) ?? null;
+  const ipHash = meta?.ip ? createHash("sha256").update(meta.ip).digest("hex") : null;
   db.prepare(
-    "INSERT INTO sessions (token_hash, user_id, expires_at, created_at) VALUES (?, ?, ?, ?)",
-  ).run(hashToken(token), userId, expiresAt.toISOString(), now.toISOString());
+    `INSERT INTO sessions (token_hash, user_id, expires_at, created_at, user_agent, ip_hash)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  ).run(hashToken(token), userId, expiresAt.toISOString(), now.toISOString(), userAgent, ipHash);
   return { token, expiresAt: expiresAt.toISOString() };
 }
 
 export function deleteSession(token: string): void {
   db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hashToken(token));
+}
+
+export function deleteSessionByHash(tokenHash: string): void {
+  db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(tokenHash);
+}
+
+export interface SessionInfo {
+  id: string;
+  userAgent: string | null;
+  createdAt: string;
+  expiresAt: string;
+  current: boolean;
+}
+
+export function listSessions(userId: string, currentTokenHash: string | null): SessionInfo[] {
+  const rows = db
+    .prepare(
+      `SELECT token_hash, user_agent, created_at, expires_at
+       FROM sessions WHERE user_id = ? AND expires_at > ?
+       ORDER BY created_at DESC`,
+    )
+    .all(userId, new Date().toISOString()) as Array<{
+    token_hash: string;
+    user_agent: string | null;
+    created_at: string;
+    expires_at: string;
+  }>;
+  return rows.map((row) => ({
+    id: row.token_hash,
+    userAgent: row.user_agent,
+    createdAt: row.created_at,
+    expiresAt: row.expires_at,
+    current: row.token_hash === currentTokenHash,
+  }));
+}
+
+export function revokeOtherSessions(userId: string, currentTokenHash: string): number {
+  const result = db
+    .prepare("DELETE FROM sessions WHERE user_id = ? AND token_hash != ?")
+    .run(userId, currentTokenHash);
+  return Number(result.changes ?? 0);
 }
 
 export function sessionCookie(token: string, expiresAt: string) {
@@ -170,7 +237,7 @@ export function issueVerificationCode(userId: string): { code: string; expiresAt
   const expiresAt = new Date(Date.now() + CODE_TTL_MIN * 60 * 1000).toISOString();
   db.prepare(
     "UPDATE users SET verification_code = ?, verification_expires = ? WHERE id = ?",
-  ).run(code, expiresAt, userId);
+  ).run(hashCode(code), expiresAt, userId);
   return { code, expiresAt };
 }
 
@@ -179,7 +246,7 @@ export function confirmEmailCode(email: string, code: string): PublicUser | null
   if (!row) return null;
   // Подтверждённая почта не должна давать новую сессию по произвольному коду.
   if (row.email_verified) return null;
-  if (!row.verification_code || row.verification_code !== code.trim()) return null;
+  if (!codeMatches(row.verification_code, code)) return null;
   if (!row.verification_expires || new Date(row.verification_expires).getTime() < Date.now()) {
     return null;
   }
@@ -208,7 +275,7 @@ export function issuePasswordResetCode(userId: string): { code: string; expiresA
      VALUES (?, ?, ?, ?)
      ON CONFLICT(user_id) DO UPDATE SET code = excluded.code,
        expires_at = excluded.expires_at, created_at = excluded.created_at`,
-  ).run(userId, code, expiresAt, now.toISOString());
+  ).run(userId, hashCode(code), expiresAt, now.toISOString());
   return { code, expiresAt };
 }
 
@@ -222,7 +289,7 @@ export function resetPasswordWithCode(
   const reset = db
     .prepare("SELECT code, expires_at FROM password_resets WHERE user_id = ?")
     .get(user.id) as { code: string; expires_at: string } | undefined;
-  if (!reset || reset.code !== code.trim()) return null;
+  if (!reset || !codeMatches(reset.code, code)) return null;
   if (new Date(reset.expires_at).getTime() < Date.now()) {
     db.prepare("DELETE FROM password_resets WHERE user_id = ?").run(user.id);
     return null;

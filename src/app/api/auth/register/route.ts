@@ -11,9 +11,11 @@ import {
   assertSameOrigin,
   getClientIp,
   handleRouteError,
+  rateLimitError,
   readValidated,
 } from "@/lib/http";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-log";
 import { createTrialSubscription } from "@/lib/subscription";
 import { registerSchema } from "@/lib/validation";
 import { devCodeIfMock, sendVerificationEmail } from "@/lib/verification";
@@ -26,19 +28,13 @@ export async function POST(request: Request) {
     const ip = getClientIp(request);
     const limit = checkRateLimit(`register:${ip}`, 8, 15 * 60 * 1000);
     if (!limit.allowed) {
-      throw new ApiError(
-        429,
-        `Слишком много попыток. Повторите через ${limit.retryAfterSeconds} с.`,
-      );
+      throw rateLimitError(limit, `Слишком много попыток. Повторите через ${limit.retryAfterSeconds} с.`);
     }
 
     const input = await readValidated(request, registerSchema);
     const emailLimit = checkRateLimit(`register:email:${input.email}`, 5, 15 * 60 * 1000);
     if (!emailLimit.allowed) {
-      throw new ApiError(
-        429,
-        `Слишком много попыток для этого адреса. Повторите через ${emailLimit.retryAfterSeconds} с.`,
-      );
+      throw rateLimitError(emailLimit, `Слишком много попыток для этого адреса. Повторите через ${emailLimit.retryAfterSeconds} с.`);
     }
     const existing = findUserByEmail(input.email);
     if (existing?.email_verified) {
@@ -63,6 +59,7 @@ export async function POST(request: Request) {
     }
 
     const { code } = issueVerificationCode(user.id);
+    logSecurityEvent("register", { userId: user.id, request, meta: { retry: Boolean(existing) } });
     let mailFailed = false;
     try {
       await sendVerificationEmail(user.email, code);

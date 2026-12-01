@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { AlertCircle, KeyRound, Loader2, Save, UserRound } from "lucide-react";
 import { useToast } from "@/components/ui/toast";
+import { SecurityPanel } from "@/components/app/security-panel";
 import { api, ApiClientError } from "@/lib/api-client";
 import type { PublicUser } from "@/lib/types";
 import { formatDate } from "@/lib/utils";
@@ -172,6 +173,8 @@ export function SettingsForms({ user }: { user: PublicUser }) {
           </button>
         </div>
       </form>
+
+      <SecurityPanel />
     </div>
   );
 }

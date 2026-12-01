@@ -10,10 +10,13 @@ import {
   assertSameOrigin,
   getClientIp,
   handleRouteError,
+  rateLimitError,
   readValidated,
+  sessionMeta,
 } from "@/lib/http";
 import { getOutboxFor, mailMode } from "@/lib/mailer";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-log";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -60,15 +63,12 @@ export async function POST(request: Request) {
     const ip = getClientIp(request);
     const limit = checkRateLimit(`verify:${ip}`, 20, 10 * 60 * 1000);
     if (!limit.allowed) {
-      throw new ApiError(429, `Слишком много попыток. Подождите ${limit.retryAfterSeconds} с.`);
+      throw rateLimitError(limit, `Слишком много попыток. Подождите ${limit.retryAfterSeconds} с.`);
     }
     const input = await readValidated(request, verifySchema);
     const emailLimit = checkRateLimit(`verify:email:${input.email}`, 10, 15 * 60 * 1000);
     if (!emailLimit.allowed) {
-      throw new ApiError(
-        429,
-        `Слишком много попыток для этого адреса. Подождите ${emailLimit.retryAfterSeconds} с.`,
-      );
+      throw rateLimitError(emailLimit, `Слишком много попыток для этого адреса. Подождите ${emailLimit.retryAfterSeconds} с.`);
     }
     const existing = findUserByEmail(input.email);
     if (existing?.email_verified) {
@@ -82,7 +82,8 @@ export async function POST(request: Request) {
     if (!user) {
       throw new ApiError(400, "Неверный или просроченный код. Запросите новый.", "BAD_CODE");
     }
-    const session = createSession(user.id);
+    const session = createSession(user.id, sessionMeta(request));
+    logSecurityEvent("email_verified", { userId: user.id, request });
     const response = NextResponse.json({ ok: true, user });
     response.cookies.set(sessionCookie(session.token, session.expiresAt));
     return response;

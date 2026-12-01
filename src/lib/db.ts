@@ -129,6 +129,22 @@ function migrate(db: DatabaseSync) {
   ensureColumn(db, "users", "email_verified", "INTEGER NOT NULL DEFAULT 0");
   ensureColumn(db, "users", "verification_code", "TEXT");
   ensureColumn(db, "users", "verification_expires", "TEXT");
+  ensureColumn(db, "sessions", "user_agent", "TEXT");
+  ensureColumn(db, "sessions", "ip_hash", "TEXT");
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS security_events (
+      id TEXT PRIMARY KEY,
+      user_id TEXT REFERENCES users(id) ON DELETE CASCADE,
+      type TEXT NOT NULL,
+      ip_hash TEXT,
+      user_agent TEXT,
+      meta TEXT,
+      created_at TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_security_events_user
+      ON security_events(user_id, created_at);
+  `);
 
   // Одноразовые миграции данных при переименовании бренда.
   db.exec("UPDATE users SET email = 'demo@drosgraph.local' WHERE email = 'demo@argus.local';");

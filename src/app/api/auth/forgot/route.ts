@@ -1,13 +1,14 @@
 import { NextResponse } from "next/server";
 import { findUserByEmail, issuePasswordResetCode } from "@/lib/auth";
 import {
-  ApiError,
   assertSameOrigin,
   getClientIp,
   handleRouteError,
+  rateLimitError,
   readValidated,
 } from "@/lib/http";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-log";
 import { devCodeIfMock, sendPasswordResetEmail } from "@/lib/verification";
 import { z } from "zod";
 
@@ -23,19 +24,13 @@ export async function POST(request: Request) {
     const ip = getClientIp(request);
     const limit = checkRateLimit(`forgot:${ip}`, 5, 15 * 60 * 1000);
     if (!limit.allowed) {
-      throw new ApiError(
-        429,
-        `Слишком много попыток. Повторите через ${limit.retryAfterSeconds} с.`,
-      );
+      throw rateLimitError(limit, `Слишком много попыток. Повторите через ${limit.retryAfterSeconds} с.`);
     }
 
     const input = await readValidated(request, forgotSchema);
     const emailLimit = checkRateLimit(`forgot:email:${input.email}`, 5, 15 * 60 * 1000);
     if (!emailLimit.allowed) {
-      throw new ApiError(
-        429,
-        `Слишком много писем на этот адрес. Повторите через ${emailLimit.retryAfterSeconds} с.`,
-      );
+      throw rateLimitError(emailLimit, `Слишком много писем на этот адрес. Повторите через ${emailLimit.retryAfterSeconds} с.`);
     }
     const user = findUserByEmail(input.email);
 
@@ -45,6 +40,7 @@ export async function POST(request: Request) {
     }
 
     const { code } = issuePasswordResetCode(user.id);
+    logSecurityEvent("password_reset_requested", { userId: user.id, request });
     let mailFailed = false;
     try {
       await sendPasswordResetEmail(user.email, code);

@@ -5,8 +5,11 @@ import {
   assertSameOrigin,
   getClientIp,
   handleRouteError,
+  rateLimitError,
+  sessionMeta,
 } from "@/lib/http";
 import { checkRateLimit } from "@/lib/rate-limit";
+import { logSecurityEvent } from "@/lib/security-log";
 
 export const runtime = "nodejs";
 
@@ -20,7 +23,7 @@ export async function POST(request: Request) {
     const ip = getClientIp(request);
     const limit = checkRateLimit(`demo:${ip}`, 20, 10 * 60 * 1000);
     if (!limit.allowed) {
-      throw new ApiError(429, "Слишком много попыток. Попробуйте позже.");
+      throw rateLimitError(limit, "Слишком много попыток. Попробуйте позже.");
     }
 
     const user = getDemoUser();
@@ -28,7 +31,8 @@ export async function POST(request: Request) {
       throw new ApiError(404, "Демо-аккаунт не найден");
     }
 
-    const session = createSession(user.id);
+    const session = createSession(user.id, sessionMeta(request));
+    logSecurityEvent("login_success", { userId: user.id, request, meta: { demo: true } });
     const response = NextResponse.json({ user });
     response.cookies.set(sessionCookie(session.token, session.expiresAt));
     return response;

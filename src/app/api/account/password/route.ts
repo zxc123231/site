@@ -11,7 +11,9 @@ import {
   handleRouteError,
   readValidated,
   requireApiUser,
+  sessionMeta,
 } from "@/lib/http";
+import { logSecurityEvent } from "@/lib/security-log";
 import { passwordChangeSchema } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -28,7 +30,8 @@ export async function POST(request: Request) {
 
     // Пароль изменён — завершаем все старые сессии и выдаём новую.
     deleteSessionsForUser(user.id);
-    const session = createSession(user.id);
+    const session = createSession(user.id, sessionMeta(request));
+    logSecurityEvent("password_changed", { userId: user.id, request });
     const response = NextResponse.json({ ok: true });
     response.cookies.set(sessionCookie(session.token, session.expiresAt));
     return response;

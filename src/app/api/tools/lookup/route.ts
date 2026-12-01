@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import {
   ApiError,
   handleRouteError,
+  rateLimitError,
   requireApiUser,
 } from "@/lib/http";
 import type {
@@ -230,7 +231,7 @@ export async function GET(request: Request) {
     const user = await requireApiUser();
     const limit = checkRateLimit(`lookup:${user.id}`, 40, 60 * 1000);
     if (!limit.allowed) {
-      throw new ApiError(429, `Слишком много запросов. Подождите ${limit.retryAfterSeconds} с.`);
+      throw rateLimitError(limit, `Слишком много запросов. Подождите ${limit.retryAfterSeconds} с.`);
     }
 
     const url = new URL(request.url);

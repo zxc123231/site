@@ -469,6 +469,58 @@ async function main() {
   const afterLogout = await req("/api/search?q=test", { cookie: tempCookie });
   record("Logout инвалидирует сессию", logout.status === 200 && afterLogout.status === 401, `HTTP ${afterLogout.status}`);
 
+  // ---------- Управление сессиями и журнал ----------
+  const sessionsList = await req("/api/account/sessions", { cookie: securityCookie });
+  record(
+    "Список активных сессий доступен",
+    sessionsList.status === 200 && Array.isArray(sessionsList.json?.sessions),
+    `HTTP ${sessionsList.status}`,
+  );
+
+  const secondLogin = await req("/api/auth/login", {
+    method: "POST",
+    body: { email: SECURITY_EMAIL, password: SECURITY_PASSWORD },
+  });
+  const secondCookie = secondLogin.cookie;
+  const secondSessions = await req("/api/account/sessions", { cookie: secondCookie });
+  const secondId = secondSessions.json?.sessions?.find((s) => s.current)?.id;
+  const revokeOne = await req(`/api/account/sessions/${secondId}`, {
+    method: "DELETE",
+    cookie: securityCookie,
+  });
+  record(
+    "Завершение конкретной чужой сессии работает",
+    revokeOne.status === 200 && revokeOne.json?.loggedOut === false,
+    `HTTP ${revokeOne.status}`,
+  );
+  const secondAfterRevoke = await req("/api/search?q=test", { cookie: secondCookie });
+  record("Завершённая сессия больше не работает", secondAfterRevoke.status === 401, `HTTP ${secondAfterRevoke.status}`);
+
+  const thirdLogin = await req("/api/auth/login", {
+    method: "POST",
+    body: { email: SECURITY_EMAIL, password: SECURITY_PASSWORD },
+  });
+  const thirdCookie = thirdLogin.cookie;
+  const revokeOthers = await req("/api/account/sessions/revoke-others", {
+    method: "POST",
+    cookie: securityCookie,
+  });
+  record("Завершение других сессий работает", revokeOthers.status === 200, `HTTP ${revokeOthers.status}`);
+  const thirdAfter = await req("/api/search?q=test", { cookie: thirdCookie });
+  const currentAfter = await req("/api/search?q=test", { cookie: securityCookie });
+  record(
+    "Другие сессии завершены, текущая сохранена",
+    thirdAfter.status === 401 && currentAfter.status === 200,
+    `third=${thirdAfter.status}, current=${currentAfter.status}`,
+  );
+
+  const events = await req("/api/account/security-events", { cookie: securityCookie });
+  record(
+    "Журнал безопасности содержит события входа",
+    events.status === 200 && events.json?.events?.some((e) => e.type === "login_success"),
+    `HTTP ${events.status}`,
+  );
+
   // ---------- Сброс пароля ----------
   const wrongReset = await req("/api/auth/reset", {
     method: "POST",
@@ -480,6 +532,16 @@ async function main() {
     method: "POST",
     body: { email: attackerEmail },
   });
+  const resetDb = new DatabaseSync("./data/drosgraph.db");
+  resetDb.exec("PRAGMA busy_timeout = 5000");
+  const resetRow = resetDb
+    .prepare("SELECT code FROM password_resets WHERE user_id = (SELECT id FROM users WHERE email = ?)")
+    .get(attackerEmail);
+  record(
+    "Код сброса хранится как хеш",
+    /^[a-f0-9]{64}$/.test(resetRow?.code ?? "") && resetRow.code !== forgot.json?.devCode,
+  );
+  resetDb.close();
   const oldAttackerCookie = attackerCookie;
   const reset = await req("/api/auth/reset", {
     method: "POST",
@@ -511,6 +573,18 @@ async function main() {
     body: { name: "Unverified", email: unverifiedEmail, password: "Unver-2026!Q7x", acceptTerms: true },
   });
   record("Неподтверждённый аккаунт создан для теста перебора", unverifiedReg.status === 200);
+
+  const verifyDb = new DatabaseSync("./data/drosgraph.db");
+  verifyDb.exec("PRAGMA busy_timeout = 5000");
+  const verifyRow = verifyDb
+    .prepare("SELECT verification_code FROM users WHERE email = ?")
+    .get(unverifiedEmail);
+  record(
+    "Код подтверждения хранится как хеш",
+    /^[a-f0-9]{64}$/.test(verifyRow?.verification_code ?? "") &&
+      verifyRow.verification_code !== unverifiedReg.json?.devCode,
+  );
+  verifyDb.close();
 
   let verifySuccess = 0;
   let verifyBlocked = 0;
@@ -570,6 +644,7 @@ async function main() {
 
   // ---------- Rate limit (в конце: общий счётчик намеренно исчерпывается) ----------
   let loginLimited = false;
+  let retryAfterHeader = null;
   for (let i = 0; i < 14; i += 1) {
     const response = await req("/api/auth/login", {
       method: "POST",
@@ -578,10 +653,12 @@ async function main() {
     });
     if (response.status === 429) {
       loginLimited = true;
+      retryAfterHeader = response.headers.get("retry-after");
       break;
     }
   }
   record("Rate limit входа срабатывает при одном IP", loginLimited);
+  record("Ответ 429 содержит Retry-After", Boolean(retryAfterHeader), `Retry-After: ${retryAfterHeader}`);
 
   let spoofBypassed = 0;
   for (let i = 0; i < 6; i += 1) {

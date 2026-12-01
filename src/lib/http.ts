@@ -1,30 +1,46 @@
 import { NextResponse } from "next/server";
 import type { ZodType } from "zod";
 import { getCurrentUser } from "./auth";
+import type { RateLimitResult } from "./rate-limit";
 import { hasWriteAccess } from "./subscription";
 import type { PublicUser } from "./types";
 
 export class ApiError extends Error {
   status: number;
   code?: string;
+  retryAfterSeconds?: number;
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(status: number, message: string, code?: string, retryAfterSeconds?: number) {
     super(message);
     this.status = status;
     this.code = code;
+    this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
-export function jsonError(message: string, status = 400, code?: string) {
-  return NextResponse.json({ error: message, code }, { status });
+export function jsonError(
+  message: string,
+  status = 400,
+  code?: string,
+  retryAfterSeconds?: number,
+) {
+  const headers: Record<string, string> = {};
+  if (retryAfterSeconds && retryAfterSeconds > 0) {
+    headers["Retry-After"] = String(Math.ceil(retryAfterSeconds));
+  }
+  return NextResponse.json({ error: message, code }, { status, headers });
 }
 
 export function handleRouteError(error: unknown) {
   if (error instanceof ApiError) {
-    return jsonError(error.message, error.status, error.code);
+    return jsonError(error.message, error.status, error.code, error.retryAfterSeconds);
   }
   console.error("[api]", error);
   return jsonError("Внутренняя ошибка. Попробуйте ещё раз.", 500);
+}
+
+export function rateLimitError(limit: RateLimitResult, message: string): ApiError {
+  return new ApiError(429, message, "RATE_LIMITED", limit.retryAfterSeconds);
 }
 
 export async function readJson(request: Request): Promise<unknown> {
@@ -112,4 +128,11 @@ export function getClientIp(request: Request): string {
   const forwarded = request.headers.get("x-forwarded-for");
   if (forwarded) return forwarded.split(",")[0]?.trim() ?? "unknown";
   return request.headers.get("x-real-ip") ?? "local";
+}
+
+export function sessionMeta(request: Request) {
+  return {
+    userAgent: request.headers.get("user-agent"),
+    ip: getClientIp(request),
+  };
 }
