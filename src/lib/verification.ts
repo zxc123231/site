@@ -33,70 +33,142 @@ export function verificationLink(email: string, code: string): string | null {
   return `${base}/verify?${params.toString()}`;
 }
 
-function spamHint(): string {
-  return "Если письмо попало в «Спам», отметьте его как «Не спам» — тогда следующие письма будут приходить во «Входящие».";
+const SPAM_HINT = "Если письмо попало в «Спам», отметьте его как «Не спам» — тогда следующие письма будут приходить во «Входящие».";
+const AUTO_NOTICE = "Это автоматическое письмо, отвечать на него не нужно.";
+
+function signature(): string {
+  return `С уважением,\nкоманда ${BRAND.name}`;
 }
 
-export async function sendVerificationEmail(email: string, code: string): Promise<void> {
-  const link = verificationLink(email, code);
-  const subject = `${BRAND.name}: подтверждение почты`;
-  const text = [
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+interface CodeEmailContent {
+  subject: string;
+  title: string;
+  intro: string;
+  code: string;
+  ignoreNote: string;
+  extraText?: string[];
+  linkUrl?: string | null;
+}
+
+function codeEmailText(content: CodeEmailContent): string {
+  return [
     "Здравствуйте!",
     "",
-    `Вы регистрируетесь в ${BRAND.name}. Код подтверждения:`,
+    content.intro,
     "",
-    code,
+    content.code,
     "",
     "Код действует 15 минут.",
-    link
-      ? `Открыть страницу подтверждения: ${link}`
-      : "Вернитесь на сайт DrosGraph и введите код вручную.",
+    ...(content.extraText ?? []),
+    content.linkUrl
+      ? `Открыть страницу подтверждения: ${content.linkUrl}`
+      : "",
     "",
-    `Если вы не регистрировались в ${BRAND.name}, просто проигнорируйте письмо — без кода аккаунт не активируется.`,
-    spamHint(),
+    content.ignoreNote,
+    SPAM_HINT,
     "",
-    "Это автоматическое письмо, отвечать на него не нужно.",
-  ].join("\n");
+    signature(),
+    AUTO_NOTICE,
+  ]
+    .filter((line, index, all) => !(line === "" && all[index - 1] === ""))
+    .join("\n");
+}
 
-  const linkHtml = link
-    ? `<p style="margin:20px 0 0;font-size:14px;line-height:22px">
-         <a href="${link.replace(/&/g, "&amp;")}" style="color:#6d28d9">Открыть страницу подтверждения</a>
-       </p>`
-    : `<p style="margin:20px 0 0;font-size:14px;line-height:22px;color:#444">
-         Вернитесь на сайт ${BRAND.name} и введите код вручную.
-       </p>`;
+function codeEmailHtml(content: CodeEmailContent): string {
+  const brand = escapeHtml(BRAND.name);
+  const link = content.linkUrl
+    ? `<tr><td align="center" style="padding:20px 0 0">
+          <a href="${escapeHtml(content.linkUrl)}" style="display:inline-block;padding:10px 18px;border-radius:8px;background:#6d28d9;color:#ffffff;font-size:14px;text-decoration:none">Открыть страницу подтверждения</a>
+        </td></tr>`
+    : "";
 
-  const html = `<!doctype html>
+  return `<!doctype html>
 <html lang="ru">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${subject}</title>
+    <title>${escapeHtml(content.subject)}</title>
   </head>
-  <body style="margin:0;padding:0;background:#f5f5f7">
-    <div style="max-width:480px;margin:0 auto;padding:24px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#111">
-      <div style="background:#ffffff;border:1px solid #e5e5ea;border-radius:12px;padding:24px">
-        <p style="margin:0 0 4px;font-size:13px;font-weight:600;letter-spacing:.02em;color:#6d28d9">${BRAND.name}</p>
-        <h1 style="margin:0 0 16px;font-size:20px;line-height:28px">Подтверждение почты</h1>
-        <p style="margin:0;font-size:14px;line-height:22px;color:#333">
-          Вы регистрируетесь в ${BRAND.name}. Введите этот код на странице подтверждения:
-        </p>
-        <p style="margin:20px 0;font-size:32px;line-height:40px;letter-spacing:8px;font-weight:700;text-align:center;background:#f5f3ff;border-radius:8px;padding:12px 0">${code}</p>
-        <p style="margin:0;font-size:13px;line-height:20px;color:#555">Код действует 15 минут.</p>
-        ${linkHtml}
-        <p style="margin:20px 0 0;font-size:12px;line-height:18px;color:#777">
-          Если вы не регистрировались в ${BRAND.name}, просто проигнорируйте письмо — без кода аккаунт не активируется.
-        </p>
-        <p style="margin:12px 0 0;font-size:12px;line-height:18px;color:#777">${spamHint()}</p>
-        <p style="margin:12px 0 0;font-size:12px;line-height:18px;color:#999">
-          Это автоматическое письмо, отвечать на него не нужно.
-        </p>
-      </div>
-    </div>
+  <body style="margin:0;padding:0;background:#f4f4f7">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f7">
+      <tr>
+        <td align="center" style="padding:24px 12px">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border:1px solid #e5e5ea;border-radius:12px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#111111">
+            <tr>
+              <td style="padding:24px 24px 0">
+                <p style="margin:0;font-size:13px;font-weight:700;letter-spacing:.02em;color:#6d28d9">${brand}</p>
+                <h1 style="margin:8px 0 0;font-size:20px;line-height:28px;font-weight:700">${escapeHtml(content.title)}</h1>
+                <p style="margin:12px 0 0;font-size:14px;line-height:22px;color:#333333">${escapeHtml(content.intro)}</p>
+              </td>
+            </tr>
+            <tr>
+              <td align="center" style="padding:20px 24px">
+                <table role="presentation" cellpadding="0" cellspacing="0" style="background:#f5f3ff;border-radius:10px">
+                  <tr>
+                    <td style="padding:14px 28px;font-family:'Courier New',Consolas,monospace;font-size:30px;line-height:36px;letter-spacing:8px;font-weight:700;color:#4c1d95">${escapeHtml(content.code)}</td>
+                  </tr>
+                </table>
+                <p style="margin:12px 0 0;font-size:13px;line-height:20px;color:#555555">Код действует 15 минут.</p>
+              </td>
+            </tr>
+            ${link}
+            <tr>
+              <td style="padding:20px 24px 0">
+                <p style="margin:0;font-size:12px;line-height:18px;color:#666666">${escapeHtml(content.ignoreNote)}</p>
+              </td>
+            </tr>
+            <tr>
+              <td style="padding:20px 24px 24px">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #ececf1">
+                  <tr>
+                    <td style="padding:16px 0 0;font-size:13px;line-height:20px;color:#333333">
+                      С уважением,<br>
+                      команда ${brand}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td style="padding:12px 0 0;font-size:11px;line-height:16px;color:#888888">
+                      ${escapeHtml(SPAM_HINT)}<br>
+                      ${escapeHtml(AUTO_NOTICE)}
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
   </body>
 </html>`;
+}
 
-  await sendMail({ to: email, subject, text, html });
+export async function sendVerificationEmail(email: string, code: string): Promise<void> {
+  const linkUrl = verificationLink(email, code);
+  const content: CodeEmailContent = {
+    subject: `${BRAND.name}: подтверждение почты`,
+    title: "Подтверждение почты",
+    intro: `Вы регистрируетесь в ${BRAND.name}. Введите этот код на странице подтверждения:`,
+    code,
+    ignoreNote: `Если вы не регистрировались в ${BRAND.name}, просто проигнорируйте письмо — без кода аккаунт не активируется.`,
+    extraText: linkUrl ? [] : [`Вернитесь на сайт ${BRAND.name} и введите код вручную.`],
+    linkUrl,
+  };
+
+  await sendMail({
+    to: email,
+    subject: content.subject,
+    text: codeEmailText(content),
+    html: codeEmailHtml(content),
+  });
 }
 
 export function devCodeIfMock(code: string): string | undefined {
@@ -104,50 +176,18 @@ export function devCodeIfMock(code: string): string | undefined {
 }
 
 export async function sendPasswordResetEmail(email: string, code: string): Promise<void> {
-  const subject = `${BRAND.name}: сброс пароля`;
-  const text = [
-    "Здравствуйте!",
-    "",
-    `Вы запросили сброс пароля в ${BRAND.name}. Код:`,
-    "",
+  const content: CodeEmailContent = {
+    subject: `${BRAND.name}: сброс пароля`,
+    title: "Сброс пароля",
+    intro: `Вы запросили сброс пароля в ${BRAND.name}. Введите этот код на странице восстановления:`,
     code,
-    "",
-    "Код действует 15 минут. Введите его на странице восстановления пароля.",
-    "",
-    "Если вы не запрашивали сброс, просто проигнорируйте письмо — текущий пароль останется прежним.",
-    spamHint(),
-    "",
-    "Это автоматическое письмо, отвечать на него не нужно.",
-  ].join("\n");
+    ignoreNote: "Если вы не запрашивали сброс, просто проигнорируйте письмо — текущий пароль останется прежним.",
+  };
 
-  const html = `<!doctype html>
-<html lang="ru">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${subject}</title>
-  </head>
-  <body style="margin:0;padding:0;background:#f5f5f7">
-    <div style="max-width:480px;margin:0 auto;padding:24px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;color:#111">
-      <div style="background:#ffffff;border:1px solid #e5e5ea;border-radius:12px;padding:24px">
-        <p style="margin:0 0 4px;font-size:13px;font-weight:600;letter-spacing:.02em;color:#6d28d9">${BRAND.name}</p>
-        <h1 style="margin:0 0 16px;font-size:20px;line-height:28px">Сброс пароля</h1>
-        <p style="margin:0;font-size:14px;line-height:22px;color:#333">
-          Вы запросили сброс пароля. Введите этот код на странице восстановления:
-        </p>
-        <p style="margin:20px 0;font-size:32px;line-height:40px;letter-spacing:8px;font-weight:700;text-align:center;background:#f5f3ff;border-radius:8px;padding:12px 0">${code}</p>
-        <p style="margin:0;font-size:13px;line-height:20px;color:#555">Код действует 15 минут.</p>
-        <p style="margin:20px 0 0;font-size:12px;line-height:18px;color:#777">
-          Если вы не запрашивали сброс, просто проигнорируйте письмо — текущий пароль останется прежним.
-        </p>
-        <p style="margin:12px 0 0;font-size:12px;line-height:18px;color:#777">${spamHint()}</p>
-        <p style="margin:12px 0 0;font-size:12px;line-height:18px;color:#999">
-          Это автоматическое письмо, отвечать на него не нужно.
-        </p>
-      </div>
-    </div>
-  </body>
-</html>`;
-
-  await sendMail({ to: email, subject, text, html });
+  await sendMail({
+    to: email,
+    subject: content.subject,
+    text: codeEmailText(content),
+    html: codeEmailHtml(content),
+  });
 }

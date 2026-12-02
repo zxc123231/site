@@ -59,9 +59,6 @@ export function Logo({
       >
         DrosGraph
       </span>
-      <span className="rounded-full border border-brand/25 bg-brand/10 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] text-brand-soft">
-        бета
-      </span>
     </Link>
   );
 }

@@ -174,9 +174,9 @@ export default function LandingPage() {
           <div className="animate-fade-up inline-flex items-center gap-2 rounded-full border border-white/[0.09] bg-white/[0.035] py-1 pl-2 pr-3.5 text-[11px] text-muted backdrop-blur">
             <span className="flex h-5 items-center gap-1.5 rounded-full bg-brand/15 px-2 text-[10px] font-medium text-brand-soft">
               <span className="h-1.5 w-1.5 rounded-full bg-lime animate-pulse-soft" />
-              бета
+              OSINT
             </span>
-            Рабочее пространство OSINT-аналитика
+            Рабочее пространство аналитика
           </div>
 
           <h1 className="animate-fade-up mt-7 text-balance text-[44px] font-semibold leading-[1.02] tracking-[-0.055em] text-ink sm:text-6xl lg:text-[78px] [animation-delay:80ms]">
@@ -708,7 +708,7 @@ export default function LandingPage() {
             <ExternalLink className="h-3 w-3" />
             Публичные источники · законные методы · проверяемость
           </span>
-          <span className="font-mono">DrosGraph / ранний доступ</span>
+          <span className="font-mono">DrosGraph</span>
         </div>
       </div>
     </div>

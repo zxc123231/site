@@ -69,11 +69,9 @@ export function SiteFooter() {
 
         <div className="mt-12 flex flex-col gap-3 border-t border-white/[0.06] pt-6 text-xs text-faint sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {new Date().getFullYear()} {BRAND.name}. Ранняя версия продукта.
+            © {new Date().getFullYear()} {BRAND.name}. Все права защищены.
           </p>
-          <p className="font-mono text-[11px]">
-            веб · 0.1.0 <span className="mx-2 text-line">/</span> десктоп — в разработке
-          </p>
+          <p className="font-mono text-[11px]">веб · 1.0.0</p>
         </div>
       </div>
     </footer>

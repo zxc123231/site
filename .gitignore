@@ -52,3 +52,6 @@ next-env.d.ts
 
 # desktop builds (future Tauri wrapper)
 /desktop/src-tauri/target/
+
+# временные скриншоты мобильной проверки
+/.mobile-shots/

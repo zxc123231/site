@@ -44,7 +44,7 @@ export function Modal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/65 px-4 py-[6vh] backdrop-blur-sm sm:items-center sm:py-8"
+      className="fixed inset-0 z-[100] flex items-start justify-center overflow-y-auto bg-black/65 px-3 py-4 backdrop-blur-sm sm:items-center sm:px-4 sm:py-[6vh]"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -60,7 +60,7 @@ export function Modal({
       >
         <div className="pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-brand/[0.06] to-transparent" />
         {(title || description) && (
-          <div className="relative flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+          <div className="relative flex items-start justify-between gap-4 border-b border-line px-4 py-4 sm:px-5">
             <div>
               {title && (
                 <h2 className="text-[15px] font-semibold tracking-tight text-ink">{title}</h2>
@@ -72,7 +72,7 @@ export function Modal({
             <button
               type="button"
               onClick={onClose}
-              className="btn btn-subtle h-8 w-8 shrink-0 p-0"
+              className="btn btn-subtle h-10 w-10 shrink-0 p-0 sm:h-8 sm:w-8"
               aria-label="Закрыть"
             >
               <X className="h-4 w-4" />

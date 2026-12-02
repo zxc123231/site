@@ -67,6 +67,15 @@ export function GraphView({
   const panRef = useRef<Pan>({ x: 0, y: 0, k: 1 });
   const panStart = useRef<{ x: number; y: number; panX: number; panY: number } | null>(null);
   const draggedNode = useRef<GraphNode | null>(null);
+  const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{
+    dist: number;
+    cx: number;
+    cy: number;
+    panX: number;
+    panY: number;
+    k: number;
+  } | null>(null);
 
   const [width, setWidth] = useState(900);
   const [height, setHeight] = useState(560);
@@ -259,6 +268,30 @@ export function GraphView({
   }
 
   function handlePointerDown(event: React.PointerEvent<SVGSVGElement>) {
+    pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    (event.currentTarget as Element).setPointerCapture(event.pointerId);
+
+    if (pointers.current.size === 2) {
+      if (draggedNode.current && simulationRef.current) {
+        draggedNode.current.fx = null;
+        draggedNode.current.fy = null;
+        draggedNode.current = null;
+        simulationRef.current.alphaTarget(0);
+      }
+      panStart.current = null;
+      const [a, b] = [...pointers.current.values()];
+      const rect = svgRef.current?.getBoundingClientRect();
+      pinch.current = {
+        dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+        cx: (a.x + b.x) / 2 - (rect?.left ?? 0),
+        cy: (a.y + b.y) / 2 - (rect?.top ?? 0),
+        panX: pan.x,
+        panY: pan.y,
+        k: pan.k,
+      };
+      return;
+    }
+
     if (event.button !== 0) return;
     panStart.current = {
       x: event.clientX,
@@ -266,10 +299,29 @@ export function GraphView({
       panX: pan.x,
       panY: pan.y,
     };
-    (event.currentTarget as Element).setPointerCapture(event.pointerId);
   }
 
   function handlePointerMove(event: React.PointerEvent<SVGSVGElement>) {
+    if (pointers.current.has(event.pointerId)) {
+      pointers.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    }
+
+    if (pinch.current && pointers.current.size >= 2) {
+      const [a, b] = [...pointers.current.values()];
+      const rect = svgRef.current?.getBoundingClientRect();
+      const cx = (a.x + b.x) / 2 - (rect?.left ?? 0);
+      const cy = (a.y + b.y) / 2 - (rect?.top ?? 0);
+      const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+      const start = pinch.current;
+      const k = Math.min(3, Math.max(0.3, start.k * (dist / start.dist)));
+      setPan({
+        x: cx - (cx - start.panX) * (k / start.k),
+        y: cy - (cy - start.panY) * (k / start.k),
+        k,
+      });
+      return;
+    }
+
     if (draggedNode.current && simulationRef.current) {
       const point = toGraph(event.clientX, event.clientY);
       draggedNode.current.fx = point.x;
@@ -288,6 +340,8 @@ export function GraphView({
   }
 
   function handlePointerUp(event: React.PointerEvent<SVGSVGElement>) {
+    pointers.current.delete(event.pointerId);
+    if (pointers.current.size < 2) pinch.current = null;
     panStart.current = null;
     if (draggedNode.current && simulationRef.current) {
       draggedNode.current.fx = null;

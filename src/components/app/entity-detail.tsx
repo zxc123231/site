@@ -70,7 +70,7 @@ export function EntityDetail({
         <button
           type="button"
           onClick={onClose}
-          className="btn btn-subtle h-7 w-7 shrink-0 p-0"
+          className="btn btn-subtle h-10 w-10 shrink-0 p-0 sm:h-7 sm:w-7"
           aria-label="Закрыть карточку"
         >
           <X className="h-4 w-4" />
@@ -167,7 +167,7 @@ export function EntityDetail({
                       <button
                         type="button"
                         onClick={() => onDeleteRelation(relation.id)}
-                        className="shrink-0 rounded p-0.5 text-faint transition hover:text-rose"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-faint transition hover:bg-rose/10 hover:text-rose"
                         title="Удалить связь"
                         aria-label="Удалить связь"
                       >
@@ -192,7 +192,7 @@ export function EntityDetail({
                   key={note.id}
                   type="button"
                   onClick={() => onOpenNote(note.id)}
-                  className="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-[11px] text-muted transition hover:bg-white/[0.04] hover:text-ink"
+                  className="flex min-h-[40px] w-full items-center gap-2 rounded-lg px-2 py-2 text-left text-[11px] text-muted transition hover:bg-white/[0.04] hover:text-ink sm:py-1.5"
                 >
                   <FileText className="h-3 w-3 shrink-0 text-faint" />
                   <span className="truncate">{note.title}</span>

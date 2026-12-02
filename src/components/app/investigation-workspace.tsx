@@ -78,12 +78,11 @@ export function InvestigationWorkspace({
       : "notes",
   );
   const [activeNoteId, setActiveNoteId] = useState<string | null>(
-    initialNote ?? initialData.notes[0]?.id ?? null,
+    initialNote ?? null,
   );
   const [activeEntityId, setActiveEntityId] = useState<string | null>(initialEntity ?? null);
 
-  const [noteQuery, setNoteQuery] = useState("");
-  const [entityQuery, setEntityQuery] = useState("");
+  const [noteQuery, setNoteQuery] = useState("");  const [entityQuery, setEntityQuery] = useState("");
   const [entityTypeFilter, setEntityTypeFilter] = useState<EntityType | "all">("all");
 
   const [entityFormOpen, setEntityFormOpen] = useState(false);
@@ -94,6 +93,13 @@ export function InvestigationWorkspace({
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [linkOpen, setLinkOpen] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  // На телефоне сначала показываем список заметок, на десктопе — сразу первую.
+  useEffect(() => {
+    if (initialNote) return;
+    if (!window.matchMedia("(min-width: 1024px)").matches) return;
+    setActiveNoteId((current) => current ?? initialData.notes[0]?.id ?? null);
+  }, [initialNote, initialData.notes]);
 
   const [framework, setFramework] = useState<FrameworkNode>(
     initialFramework ?? {
@@ -351,7 +357,7 @@ export function InvestigationWorkspace({
   );
 
   return (
-    <div className="flex h-[calc(100dvh-60px)] min-h-[560px] flex-col">
+    <div className="flex h-[calc(100dvh-60px)] min-h-[440px] flex-col">
       {/* Шапка исследования */}
       <div className="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3 sm:px-6">
         <span
@@ -376,7 +382,7 @@ export function InvestigationWorkspace({
           <button
             type="button"
             onClick={() => setSettingsOpen(true)}
-            className="btn btn-subtle h-8 w-8 p-0"
+            className="btn btn-subtle h-11 w-11 shrink-0 p-0 sm:h-8 sm:w-8"
             title="Настройки исследования"
             aria-label="Настройки исследования"
           >
@@ -386,19 +392,19 @@ export function InvestigationWorkspace({
       </div>
 
       {/* Вкладки */}
-      <div className="flex items-center gap-1 border-b border-line px-3 sm:px-5">
+      <div className="grid grid-cols-4 border-b border-line sm:flex sm:items-center sm:gap-1 sm:px-5">
         {TABS.map((item) => (
           <button
             key={item.id}
             type="button"
             onClick={() => switchTab(item.id)}
             className={cn(
-              "relative flex items-center gap-1.5 px-3 py-2.5 text-[12px] font-medium transition",
+              "relative flex min-h-[54px] flex-col items-center justify-center gap-1 px-1 py-2 text-[10.5px] font-medium transition sm:min-h-0 sm:flex-row sm:justify-start sm:gap-1.5 sm:px-3 sm:py-2.5 sm:text-[12px]",
               tab === item.id ? "text-ink" : "text-faint hover:text-muted",
             )}
             aria-pressed={tab === item.id}
           >
-            <item.icon className="h-3.5 w-3.5" />
+            <item.icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             {item.label}
             {tab === item.id && (
               <span className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-brand" />
@@ -427,7 +433,7 @@ export function InvestigationWorkspace({
                     value={noteQuery}
                     onChange={(event) => setNoteQuery(event.target.value)}
                     placeholder="Поиск заметок…"
-                    className="input h-8 pl-8 text-[12px]"
+                    className="input h-10 pl-8 text-[16px] sm:h-8 sm:text-[12px]"
                   />
                 </div>
                 {!readOnly && (
@@ -435,7 +441,7 @@ export function InvestigationWorkspace({
                     type="button"
                     onClick={() => void createNote()}
                     disabled={busy}
-                    className="btn btn-brand h-8 w-8 shrink-0 p-0"
+                    className="btn btn-brand h-10 w-10 shrink-0 p-0 sm:h-8 sm:w-8"
                     title="Новая заметка"
                     aria-label="Новая заметка"
                   >
@@ -454,7 +460,7 @@ export function InvestigationWorkspace({
                     <div
                       key={note.id}
                       className={cn(
-                        "group flex items-start gap-2 rounded-lg px-2.5 py-2 transition",
+                        "group flex min-h-[44px] items-start gap-2 rounded-lg px-2.5 py-2.5 transition sm:py-2",
                         activeNoteId === note.id
                           ? "bg-white/[0.06]"
                           : "hover:bg-white/[0.03]",
@@ -474,22 +480,22 @@ export function InvestigationWorkspace({
                         </span>
                       </button>
                       {!readOnly && (
-                        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition group-hover:opacity-100">
+                        <div className="flex shrink-0 items-center gap-0.5 opacity-100 transition lg:opacity-0 lg:group-hover:opacity-100">
                           <button
                             type="button"
                             onClick={() => void togglePin(note)}
-                            className="rounded p-1 text-faint hover:text-amber"
+                            className="flex h-9 w-9 items-center justify-center rounded-md text-faint transition hover:bg-white/[0.05] hover:text-amber"
                             title={note.pinned ? "Открепить" : "Закрепить"}
                           >
-                            <Pin className="h-3 w-3" />
+                            <Pin className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => void deleteNote(note.id)}
-                            className="rounded p-1 text-faint hover:text-rose"
+                            className="flex h-9 w-9 items-center justify-center rounded-md text-faint transition hover:bg-rose/10 hover:text-rose"
                             title="Удалить"
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2 className="h-3.5 w-3.5" />
                           </button>
                         </div>
                       )}
@@ -503,21 +509,26 @@ export function InvestigationWorkspace({
               {activeNote ? (
                 <div className="flex h-full min-h-0 flex-col">
                   {!readOnly && (
-                    <div className="flex items-center gap-2 border-b border-line px-4 py-1.5">
+                    <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-1.5">
                       <button
                         type="button"
                         onClick={() => setLinkOpen(true)}
                         className="btn btn-subtle btn-xs"
                       >
                         <Link2 className="h-3 w-3" />
-                        Сущности заметки · {activeNote.entityIds.length}
+                        <span className="sm:hidden">Сущности · {activeNote.entityIds.length}</span>
+                        <span className="hidden sm:inline">
+                          Сущности заметки · {activeNote.entityIds.length}
+                        </span>
                       </button>
                       <button
                         type="button"
                         onClick={() => openNewEntity(activeNote.id)}
                         className="btn btn-subtle btn-xs"
                       >
-                        <Plus className="h-3 w-3" /> Новая сущность
+                        <Plus className="h-3 w-3" />
+                        <span className="sm:hidden">Новая</span>
+                        <span className="hidden sm:inline">Новая сущность</span>
                       </button>
                     </div>
                   )}
@@ -567,14 +578,14 @@ export function InvestigationWorkspace({
                       value={entityQuery}
                       onChange={(event) => setEntityQuery(event.target.value)}
                       placeholder="Поиск сущностей…"
-                      className="input h-8 pl-8 text-[12px]"
+                      className="input h-10 pl-8 text-[16px] sm:h-8 sm:text-[12px]"
                     />
                   </div>
                   {!readOnly && (
                     <button
                       type="button"
                       onClick={() => openNewEntity()}
-                      className="btn btn-brand h-8 w-8 shrink-0 p-0"
+                      className="btn btn-brand h-10 w-10 shrink-0 p-0 sm:h-8 sm:w-8"
                       title="Новая сущность"
                       aria-label="Новая сущность"
                     >
@@ -587,7 +598,7 @@ export function InvestigationWorkspace({
                     type="button"
                     onClick={() => setEntityTypeFilter("all")}
                     className={cn(
-                      "rounded-md border px-2 py-0.5 text-[10px] transition",
+                      "min-h-8 rounded-md border px-2.5 py-1 text-[11px] transition sm:min-h-0 sm:px-2 sm:py-0.5 sm:text-[10px]",
                       entityTypeFilter === "all"
                         ? "border-brand/40 bg-brand/[0.08] text-ink"
                         : "border-line text-faint hover:text-muted",
@@ -601,7 +612,7 @@ export function InvestigationWorkspace({
                       type="button"
                       onClick={() => setEntityTypeFilter(type)}
                       className={cn(
-                        "flex items-center gap-1 rounded-md border px-2 py-0.5 text-[10px] transition",
+                        "flex min-h-8 items-center gap-1 rounded-md border px-2.5 py-1 text-[11px] transition sm:min-h-0 sm:px-2 sm:py-0.5 sm:text-[10px]",
                         entityTypeFilter === type
                           ? "border-brand/40 bg-brand/[0.08] text-ink"
                           : "border-line text-faint hover:text-muted",
@@ -638,7 +649,7 @@ export function InvestigationWorkspace({
                       type="button"
                       onClick={() => openEntity(entity.id)}
                       className={cn(
-                        "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition",
+                        "flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-2.5 py-2.5 text-left transition sm:py-2",
                         activeEntityId === entity.id ? "bg-white/[0.06]" : "hover:bg-white/[0.03]",
                       )}
                     >
@@ -820,7 +831,7 @@ function LinkEntitiesModal({
     <Modal open={open} onClose={onClose} title="Сущности заметки" description="Отметьте объекты, которые упоминаются в этой заметке.">
       <div className="p-5">
         <input
-          className="input h-9 text-[12px]"
+          className="input h-11 text-[16px] sm:h-9 sm:text-[12px]"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Поиск сущности…"
@@ -841,13 +852,13 @@ function LinkEntitiesModal({
                   )
                 }
                 className={cn(
-                  "flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition",
+                  "flex min-h-[44px] w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition",
                   checked ? "bg-brand/[0.08]" : "hover:bg-white/[0.03]",
                 )}
               >
                 <span
                   className={cn(
-                    "flex h-4 w-4 shrink-0 items-center justify-center rounded border",
+                    "flex h-5 w-5 shrink-0 items-center justify-center rounded border",
                     checked ? "border-brand bg-brand text-[#0a0713]" : "border-line",
                   )}
                 >
@@ -960,7 +971,7 @@ function InvestigationSettings({
               type="button"
               onClick={() => setColor(option)}
               className={cn(
-                "h-8 w-8 rounded-lg border-2 transition",
+                "h-10 w-10 rounded-lg border-2 transition sm:h-8 sm:w-8",
                 color === option ? "scale-105 border-white/70" : "border-transparent opacity-70 hover:opacity-100",
               )}
               style={{ backgroundColor: option }}

@@ -34,8 +34,8 @@ export function LegalPage({
         <p className="mt-2 text-xs text-faint">Обновлено: {updated}</p>
 
         <div className="mt-6 rounded-xl border border-amber/20 bg-amber/[0.05] px-4 py-3 text-[12px] leading-5 text-amber/90">
-          Черновик для ранней версии продукта. Документ не является юридической
-          консультацией и должен быть проверен юристом до публичного запуска.
+          Документ не является юридической консультацией и должен быть проверен
+          юристом.
         </div>
 
         <p className="mt-8 text-[14px] leading-7 text-muted">{intro}</p>

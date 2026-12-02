@@ -161,7 +161,7 @@ export function RelationForm({
                     key={suggestion}
                     type="button"
                     onClick={() => setLabel(suggestion)}
-                    className="rounded-md border border-line bg-white/[0.02] px-2 py-0.5 text-[10px] text-muted transition hover:border-brand/30 hover:text-ink"
+                    className="min-h-8 rounded-md border border-line bg-white/[0.02] px-2.5 py-1 text-[11px] text-muted transition hover:border-brand/30 hover:text-ink sm:min-h-0 sm:px-2 sm:py-0.5 sm:text-[10px]"
                   >
                     {suggestion}
                   </button>
@@ -177,7 +177,7 @@ export function RelationForm({
                     key={option}
                     type="button"
                     onClick={() => setConfidence(option)}
-                    className="flex-1 rounded-lg border px-2 py-1.5 text-[11px] transition"
+                    className="min-h-11 flex-1 rounded-lg border px-2 py-2 text-[12px] transition sm:min-h-0 sm:py-1.5 sm:text-[11px]"
                     style={
                       confidence === option
                         ? { borderColor: `${CONFIDENCE_META[option].color}66`, color: CONFIDENCE_META[option].color, background: `${CONFIDENCE_META[option].color}12` }

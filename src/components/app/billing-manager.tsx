@@ -264,7 +264,7 @@ export function BillingManager({
         </div>
       )}
 
-      <div className="mt-8 grid gap-4 lg:grid-cols-[1.35fr_1fr]">
+      <div className="mt-8 grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_1fr]">
         <div className="relative flex flex-col rounded-2xl border border-brand/40 bg-gradient-to-b from-brand/[0.09] via-panel to-panel p-5 sm:p-6">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>

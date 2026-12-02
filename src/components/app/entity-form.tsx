@@ -127,14 +127,14 @@ export function EntityForm({
       <form onSubmit={submit} className="max-h-[70vh] overflow-y-auto p-5">
         <div>
           <span className="label">Тип</span>
-          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
             {ENTITY_TYPES.map((option) => (
               <button
                 key={option}
                 type="button"
                 onClick={() => setType(option)}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-lg border px-2 py-1.5 text-[10.5px] transition",
+                  "flex min-h-11 items-center gap-1.5 rounded-lg border px-2 py-2 text-[11px] transition sm:min-h-0 sm:py-1.5 sm:text-[10.5px]",
                   type === option
                     ? "border-brand/40 bg-brand/[0.08] text-ink"
                     : "border-line bg-white/[0.02] text-muted hover:border-[#2c3446]",
@@ -249,14 +249,14 @@ export function EntityForm({
             {attributes.map((row, index) => (
               <div key={index} className="flex items-center gap-2">
                 <input
-                  className="input h-9 flex-[0.8] text-[12px]"
+                  className="input h-11 flex-[0.8] text-[16px] sm:h-9 sm:text-[12px]"
                   value={row.key}
                   onChange={(event) => updateAttribute(index, "key", event.target.value)}
                   placeholder="Ключ"
                   maxLength={60}
                 />
                 <input
-                  className="input h-9 flex-1 text-[12px]"
+                  className="input h-11 flex-1 text-[16px] sm:h-9 sm:text-[12px]"
                   value={row.value}
                   onChange={(event) => updateAttribute(index, "value", event.target.value)}
                   placeholder="Значение"
@@ -267,7 +267,7 @@ export function EntityForm({
                   onClick={() =>
                     setAttributes((current) => current.filter((_, i) => i !== index))
                   }
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-faint transition hover:bg-rose/10 hover:text-rose"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md text-faint transition hover:bg-rose/10 hover:text-rose"
                   aria-label="Удалить атрибут"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -284,11 +284,11 @@ export function EntityForm({
           </div>
         )}
 
-        <div className="mt-5 flex justify-end gap-2">
-          <button type="button" className="btn btn-ghost" onClick={onClose} disabled={pending}>
+        <div className="sticky bottom-0 -mx-5 -mb-5 mt-5 flex gap-2 border-t border-line bg-[#0c0f16] px-5 py-3">
+          <button type="button" className="btn btn-ghost flex-1 sm:flex-none" onClick={onClose} disabled={pending}>
             Отмена
           </button>
-          <button type="submit" className="btn btn-brand" disabled={pending}>
+          <button type="submit" className="btn btn-brand flex-1 sm:flex-none" disabled={pending}>
             {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
             {editing ? "Сохранить" : "Создать"}
           </button>

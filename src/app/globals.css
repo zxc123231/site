@@ -118,24 +118,26 @@ button {
   border-radius: 1rem;
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  height: 2.75rem;
-  padding: 0 1.15rem;
-  border-radius: 0.8rem;
-  font-size: 0.875rem;
-  font-weight: 550;
-  line-height: 1;
-  white-space: nowrap;
-  transition:
-    background-color 160ms ease,
-    border-color 160ms ease,
-    color 160ms ease,
-    transform 160ms ease,
-    box-shadow 160ms ease;
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding: 0 1.15rem;
+    border-radius: 0.8rem;
+    font-size: 0.875rem;
+    font-weight: 550;
+    line-height: 1;
+    white-space: nowrap;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease,
+      transform 160ms ease,
+      box-shadow 160ms ease;
+  }
 }
 
 .btn:active {
@@ -718,4 +720,26 @@ button {
   -webkit-line-clamp: 3;
   -webkit-box-orient: vertical;
   overflow: hidden;
+}
+
+/* ------------------------------------------------------------------ */
+/* Мобильная адаптация                                                 */
+/* ------------------------------------------------------------------ */
+
+@media (max-width: 767px) {
+  /* iOS Safari увеличивает страницу, если поле меньше 16px. */
+  .input,
+  .select,
+  .textarea,
+  .editor-textarea {
+    font-size: 1rem;
+  }
+
+  .btn-sm {
+    height: 2.5rem;
+  }
+
+  .btn-xs {
+    height: 2.5rem;
+  }
 }

@@ -20,6 +20,7 @@ const contentSecurityPolicy = [
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
+  allowedDevOrigins: ["192.168.1.102"],
   turbopack: {
     rules: {
       "*.css": {

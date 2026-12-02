@@ -160,12 +160,12 @@ export function NoteEditor({
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-[#090b11]">
-      <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-2.5 sm:px-5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-line px-3 py-2 sm:px-5 sm:py-2.5">
         {onBack && (
           <button
             type="button"
             onClick={onBack}
-            className="btn btn-subtle h-7 w-7 p-0 lg:hidden"
+            className="btn btn-subtle h-10 w-10 shrink-0 p-0 sm:h-7 sm:w-7 lg:hidden"
             aria-label="К списку заметок"
           >
             <ArrowLeft className="h-4 w-4" />
@@ -182,7 +182,8 @@ export function NoteEditor({
               type="button"
               onClick={() => setMode(value)}
               className={cn(
-                "flex h-7 w-7 items-center justify-center rounded-md transition",
+                "flex h-9 w-9 items-center justify-center rounded-md transition sm:h-7 sm:w-7",
+                value === "split" && "hidden md:flex",
                 mode === value
                   ? "bg-white/[0.08] text-ink"
                   : "text-faint hover:text-ink",
@@ -191,45 +192,45 @@ export function NoteEditor({
               title={label}
               aria-pressed={mode === value}
             >
-              <Icon className="h-3.5 w-3.5" />
+              <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
             </button>
           ))}
         </div>
 
         <div className="hidden h-4 w-px bg-line sm:block" />
 
-        <div className="hidden items-center gap-0.5 sm:flex">
-          <button type="button" onClick={() => insertLine("## ")} className="btn btn-subtle h-7 w-7 p-0" title="Заголовок" aria-label="Заголовок">
+        <div className="order-last flex w-full items-center gap-0.5 overflow-x-auto pb-0.5 sm:order-none sm:w-auto sm:overflow-visible sm:pb-0">
+          <button type="button" onClick={() => insertLine("## ")} className="btn btn-subtle h-9 w-9 shrink-0 p-0 sm:h-7 sm:w-7" title="Заголовок" aria-label="Заголовок">
             <Heading2 className="h-3.5 w-3.5" />
           </button>
-          <button type="button" onClick={() => insert("**", "**")} className="btn btn-subtle h-7 w-7 p-0" title="Жирный" aria-label="Жирный">
+          <button type="button" onClick={() => insert("**", "**")} className="btn btn-subtle h-9 w-9 shrink-0 p-0 sm:h-7 sm:w-7" title="Жирный" aria-label="Жирный">
             <Bold className="h-3.5 w-3.5" />
           </button>
-          <button type="button" onClick={() => insert("_", "_")} className="btn btn-subtle h-7 w-7 p-0" title="Курсив" aria-label="Курсив">
+          <button type="button" onClick={() => insert("_", "_")} className="btn btn-subtle h-9 w-9 shrink-0 p-0 sm:h-7 sm:w-7" title="Курсив" aria-label="Курсив">
             <Italic className="h-3.5 w-3.5" />
           </button>
-          <button type="button" onClick={() => insert("[[", "]]", "Название заметки")} className="btn btn-subtle h-7 w-7 p-0" title="Wiki-ссылка" aria-label="Wiki-ссылка">
+          <button type="button" onClick={() => insert("[[", "]]", "Название заметки")} className="btn btn-subtle h-9 w-9 shrink-0 p-0 sm:h-7 sm:w-7" title="Wiki-ссылка" aria-label="Wiki-ссылка">
             <Link2 className="h-3.5 w-3.5" />
           </button>
-          <button type="button" onClick={() => insertLine("- [ ] ")} className="btn btn-subtle h-7 w-7 p-0" title="Чек-лист" aria-label="Чек-лист">
+          <button type="button" onClick={() => insertLine("- [ ] ")} className="btn btn-subtle h-9 w-9 shrink-0 p-0 sm:h-7 sm:w-7" title="Чек-лист" aria-label="Чек-лист">
             <ListTodo className="h-3.5 w-3.5" />
           </button>
-          <button type="button" onClick={() => insert(" #", "", "тег")} className="btn btn-subtle h-7 w-7 p-0" title="Тег" aria-label="Тег">
+          <button type="button" onClick={() => insert(" #", "", "тег")} className="btn btn-subtle h-9 w-9 shrink-0 p-0 sm:h-7 sm:w-7" title="Тег" aria-label="Тег">
             <Hash className="h-3.5 w-3.5" />
           </button>
         </div>
 
         <div className="ml-auto flex items-center gap-2">
-          <span className={cn("flex items-center gap-1.5 text-[10px]", statusMap[saveState].tone)}>
+          <span className={cn("flex items-center gap-1.5 text-[11px] sm:text-[10px]", statusMap[saveState].tone)}>
             <StatusIcon
               className={cn("h-3 w-3", saveState === "saving" && "animate-spin")}
             />
-            {statusMap[saveState].label}
+            <span className="inline">{statusMap[saveState].label}</span>
           </span>
           {saveState !== "saved" && !readOnly && (
-            <button type="button" onClick={() => void save()} className="btn btn-ghost btn-xs">
+            <button type="button" onClick={() => void save()} className="btn btn-ghost btn-xs" aria-label="Сохранить">
               <Save className="h-3 w-3" />
-              Сохранить
+              <span className="hidden sm:inline">Сохранить</span>
             </button>
           )}
         </div>
@@ -253,7 +254,7 @@ export function NoteEditor({
             <input
               value={folder}
               onChange={(event) => setFolder(event.target.value)}
-              className="w-32 bg-transparent text-[10px] text-muted outline-none placeholder:text-faint focus:text-ink"
+              className="w-32 bg-transparent text-[16px] text-muted outline-none placeholder:text-faint focus:text-ink sm:text-[10px]"
               placeholder="Папка"
               readOnly={readOnly}
               maxLength={80}
@@ -307,7 +308,7 @@ export function NoteEditor({
             }}
             placeholder="Начните писать. Поддерживается Markdown, [[wiki-ссылки]] и #теги…"
             className={cn(
-              "editor-textarea h-full min-h-[300px] w-full resize-none overflow-y-auto bg-transparent px-4 py-4 text-[#c7cfdf] outline-none placeholder:text-faint/70 sm:px-6 sm:py-5",
+              "editor-textarea h-full min-h-[220px] w-full resize-none overflow-y-auto bg-transparent px-4 py-4 text-[#c7cfdf] outline-none placeholder:text-faint/70 sm:min-h-[300px] sm:px-6 sm:py-5",
               mode === "split" && "border-b border-line md:border-b-0 md:border-r",
             )}
             readOnly={readOnly}

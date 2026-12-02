@@ -95,7 +95,7 @@ export default function AuthLayout({
           <div className="w-full max-w-[400px]">{children}</div>
         </div>
         <div className="px-5 py-5 text-center text-[10px] text-faint lg:px-8">
-          © {new Date().getFullYear()} DrosGraph · ранняя версия
+          © {new Date().getFullYear()} DrosGraph
         </div>
       </div>
     </div>

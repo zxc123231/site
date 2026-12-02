@@ -13,6 +13,7 @@ import {
   Settings,
   ShieldCheck,
   Sparkles,
+  X,
 } from "lucide-react";
 import { Logo, LogoMark } from "@/components/brand/logo";
 import { CommandPalette } from "@/components/app/command-palette";
@@ -112,9 +113,16 @@ function ShellInner({ user, access, investigations, children }: AppShellProps) {
     <div className="flex h-full flex-col">
       <div className="flex h-[68px] shrink-0 items-center justify-between border-b border-line px-4">
         <Logo href="/dashboard" />
-        <span className="rounded border border-line bg-white/[0.02] px-1.5 py-0.5 font-mono text-[9px] text-faint">
-          v0.1
-        </span>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setMobileOpen(false)}
+            className="flex h-10 w-10 items-center justify-center rounded-lg text-faint transition hover:bg-white/[0.05] hover:text-ink lg:hidden"
+            aria-label="Закрыть меню"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       <div className="p-3">
@@ -129,7 +137,7 @@ function ShellInner({ user, access, investigations, children }: AppShellProps) {
         <Link
           href="/dashboard"
           className={cn(
-            "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition",
+            "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] transition lg:py-2",
             pathname === "/dashboard"
               ? "bg-white/[0.06] text-ink"
               : "text-muted hover:bg-white/[0.035] hover:text-ink",
@@ -141,7 +149,7 @@ function ShellInner({ user, access, investigations, children }: AppShellProps) {
         <button
           type="button"
           onClick={() => setPaletteOpen(true)}
-          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] text-muted transition hover:bg-white/[0.035] hover:text-ink"
+          className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] text-muted transition hover:bg-white/[0.035] hover:text-ink lg:py-2"
         >
           <Search className="h-4 w-4" />
           Поиск
@@ -153,7 +161,7 @@ function ShellInner({ user, access, investigations, children }: AppShellProps) {
         <Link
           href="/billing"
           className={cn(
-            "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition",
+            "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] transition lg:py-2",
             pathname.startsWith("/billing")
               ? "bg-white/[0.06] text-ink"
               : "text-muted hover:bg-white/[0.035] hover:text-ink",
@@ -165,7 +173,7 @@ function ShellInner({ user, access, investigations, children }: AppShellProps) {
         <Link
           href="/settings"
           className={cn(
-            "flex items-center gap-2.5 rounded-lg px-3 py-2 text-[13px] transition",
+            "flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[13px] transition lg:py-2",
             pathname.startsWith("/settings")
               ? "bg-white/[0.06] text-ink"
               : "text-muted hover:bg-white/[0.035] hover:text-ink",
@@ -197,7 +205,7 @@ function ShellInner({ user, access, investigations, children }: AppShellProps) {
                 key={investigation.id}
                 href={`/investigations/${investigation.id}`}
                 className={cn(
-                  "group flex items-center gap-2.5 rounded-lg px-3 py-2 text-[12px] transition",
+                  "group flex items-center gap-2.5 rounded-lg px-3 py-2.5 text-[12px] transition lg:py-2",
                   active
                     ? "bg-white/[0.055] text-ink"
                     : "text-muted hover:bg-white/[0.03] hover:text-ink",
@@ -253,7 +261,7 @@ function ShellInner({ user, access, investigations, children }: AppShellProps) {
           <button
             type="button"
             onClick={logout}
-            className="flex h-7 w-7 items-center justify-center rounded-md text-faint transition hover:bg-white/[0.05] hover:text-rose"
+            className="flex h-10 w-10 items-center justify-center rounded-md text-faint transition hover:bg-white/[0.05] hover:text-rose lg:h-7 lg:w-7"
             aria-label="Выйти из аккаунта"
             title="Выйти"
           >
@@ -284,20 +292,22 @@ function ShellInner({ user, access, investigations, children }: AppShellProps) {
         {sidebar}
       </aside>
 
-      <div className="min-h-dvh lg:pl-[248px]">
+      <div className="min-h-dvh min-w-0 overflow-x-clip lg:pl-[248px]">
         <header className="sticky top-0 z-30 flex h-[60px] items-center gap-3 border-b border-line bg-void/85 px-4 backdrop-blur-xl sm:px-6">
           <button
             type="button"
             onClick={() => setMobileOpen(true)}
-            className="btn btn-subtle h-8 w-8 p-0 lg:hidden"
+            className="btn btn-subtle h-11 w-11 shrink-0 p-0 lg:hidden"
             aria-label="Открыть меню"
           >
-            <Menu className="h-4 w-4" />
+            <Menu className="h-5 w-5" />
           </button>
 
-          <div className="flex items-center gap-2 lg:hidden">
-            <LogoMark className="h-7 w-7" />
-            <span className="text-[11px] font-semibold tracking-[0.16em] text-ink">DrosGraph</span>
+          <div className="flex min-w-0 items-center gap-2 lg:hidden">
+            <LogoMark className="h-7 w-7 shrink-0" />
+            <span className="truncate text-[12px] font-semibold tracking-[0.14em] text-ink">
+              DrosGraph
+            </span>
           </div>
 
           <div className="hidden items-center gap-1.5 text-[11px] text-faint lg:flex">
@@ -309,29 +319,36 @@ function ShellInner({ user, access, investigations, children }: AppShellProps) {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="ml-auto flex h-8 max-w-[340px] flex-1 items-center gap-2 rounded-lg border border-line bg-white/[0.02] px-3 text-left text-[11px] text-faint transition hover:border-[#2c3446] hover:bg-white/[0.035] sm:flex-none sm:min-w-[260px]"
+            className="ml-auto hidden h-9 max-w-[340px] flex-1 items-center gap-2 rounded-lg border border-line bg-white/[0.02] px-3 text-left text-[11px] text-faint transition hover:border-[#2c3446] hover:bg-white/[0.035] sm:flex sm:w-[220px] sm:flex-none lg:w-[280px]"
           >
             <Search className="h-3.5 w-3.5" />
-            <span className="hidden sm:inline">Поиск по пространству…</span>
-            <span className="sm:hidden">Поиск</span>
-            <span className="ml-auto hidden items-center gap-1 sm:flex">
+            <span className="hidden md:inline">Поиск по пространству…</span>
+            <span className="md:hidden">Поиск</span>
+            <span className="ml-auto hidden items-center gap-1 lg:flex">
               <kbd className="kbd">⌘</kbd>
               <kbd className="kbd">K</kbd>
             </span>
           </button>
 
+          <button
+            type="button"
+            onClick={() => setPaletteOpen(true)}
+            className="btn btn-subtle ml-auto h-11 w-11 shrink-0 p-0 sm:hidden"
+            aria-label="Поиск по пространству"
+          >
+            <Search className="h-5 w-5" />
+          </button>
+
           <Link
             href="/legal/ethics"
-            className="hidden h-8 items-center gap-1.5 rounded-lg border border-emerald/15 bg-emerald/[0.04] px-2.5 text-[10px] text-emerald/90 transition hover:bg-emerald/[0.08] sm:flex"
+            className="hidden h-8 items-center gap-1.5 rounded-lg border border-emerald/15 bg-emerald/[0.04] px-2.5 text-[10px] text-emerald/90 transition hover:bg-emerald/[0.08] md:flex"
             title="Только открытые источники"
           >
             <ShieldCheck className="h-3.5 w-3.5" />
             легальный OSINT
           </Link>
 
-          <span className="hidden rounded-md border border-line bg-white/[0.02] px-2 py-1 font-mono text-[9px] text-faint md:block">
-            бета
-          </span>
+
         </header>
 
         {!access.hasAccess && (
