@@ -155,7 +155,6 @@ function ShellInner({ user, access, investigations, children }: AppShellProps) {
           Поиск
           <span className="ml-auto flex items-center gap-1">
             <kbd className="kbd">⌘</kbd>
-            <kbd className="kbd">K</kbd>
           </span>
         </button>
         <Link
@@ -319,14 +318,13 @@ function ShellInner({ user, access, investigations, children }: AppShellProps) {
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="ml-auto hidden h-9 max-w-[340px] flex-1 items-center gap-2 rounded-lg border border-line bg-white/[0.02] px-3 text-left text-[11px] text-faint transition hover:border-[#2c3446] hover:bg-white/[0.035] sm:flex sm:w-[220px] sm:flex-none lg:w-[280px]"
+            className="ml-auto hidden h-9 max-w-[340px] flex-1 items-center gap-2 whitespace-nowrap rounded-lg border border-line bg-white/[0.02] px-3 text-left text-[11px] text-faint transition hover:border-[#2c3446] hover:bg-white/[0.035] sm:flex sm:w-[220px] sm:flex-none lg:w-[280px]"
           >
-            <Search className="h-3.5 w-3.5" />
-            <span className="hidden md:inline">Поиск по пространству…</span>
+            <Search className="h-3.5 w-3.5 shrink-0" />
+            <span className="hidden min-w-0 truncate md:inline">Поиск по пространству…</span>
             <span className="md:hidden">Поиск</span>
             <span className="ml-auto hidden items-center gap-1 lg:flex">
               <kbd className="kbd">⌘</kbd>
-              <kbd className="kbd">K</kbd>
             </span>
           </button>
 
