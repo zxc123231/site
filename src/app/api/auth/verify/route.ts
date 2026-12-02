@@ -29,11 +29,26 @@ const verifySchema = z.object({
 /** Статус подтверждения + dev-код в mock-режиме. */
 export async function GET(request: Request) {
   try {
+    const ip = getClientIp(request);
+    const limit = checkRateLimit(`verify-status:${ip}`, 60, 10 * 60 * 1000);
+    if (!limit.allowed) {
+      throw rateLimitError(limit, "Слишком много запросов. Подождите немного.");
+    }
+
     const url = new URL(request.url);
     const email = (url.searchParams.get("email") ?? "").trim().toLowerCase();
     if (!email) throw new ApiError(422, "Укажите email");
+
+    // В production не раскрываем, зарегистрирован ли адрес и подтверждён ли он.
+    // Статус нужен только для удобной отладки в mock-режиме.
+    if (mailMode() !== "mock") {
+      return NextResponse.json(
+        { ok: true },
+        { headers: { "Cache-Control": "no-store" } },
+      );
+    }
+
     const user = findUserByEmail(email);
-    // Не раскрываем существование аккаунта: для неизвестной почты тот же ответ.
     if (!user) {
       return NextResponse.json(
         { verified: false },
@@ -41,12 +56,9 @@ export async function GET(request: Request) {
       );
     }
 
-    let devCode: string | undefined;
-    if (mailMode() === "mock") {
-      const latest = getOutboxFor(email)[0];
-      const match = latest?.text.match(/код подтверждения\D*(\d{6})/i);
-      devCode = match?.[1];
-    }
+    const latest = getOutboxFor(email)[0];
+    const match = latest?.text.match(/код подтверждения\D*(\d{6})/i);
+    const devCode = match?.[1];
 
     return NextResponse.json(
       { verified: Boolean(user.email_verified), devCode },

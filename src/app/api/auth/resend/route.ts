@@ -32,11 +32,9 @@ export async function POST(request: Request) {
       throw rateLimitError(emailLimit, `Письмо уже отправлено. Подождите ${emailLimit.retryAfterSeconds} с.`);
     }
     const user = findUserByEmail(input.email);
-    // Не раскрываем, существует ли аккаунт.
+    // Не раскрываем, существует ли аккаунт и подтверждена ли почта.
     if (!user) return NextResponse.json({ ok: true });
-    if (user.email_verified) {
-      return NextResponse.json({ ok: true, alreadyVerified: true });
-    }
+    if (user.email_verified) return NextResponse.json({ ok: true });
     const { code } = issueVerificationCode(user.id);
     let mailFailed = false;
     try {
@@ -46,7 +44,7 @@ export async function POST(request: Request) {
       mailFailed = true;
     }
     logSecurityEvent("verification_resent", { userId: user.id, request, meta: { mailFailed } });
-    return NextResponse.json({ ok: true, devCode: devCodeIfMock(code), mailFailed });
+    return NextResponse.json({ ok: true, devCode: devCodeIfMock(code) });
   } catch (error) {
     return handleRouteError(error);
   }

@@ -34,24 +34,23 @@ export async function POST(request: Request) {
     }
     const user = findUserByEmail(input.email);
 
-    // Не раскрываем, существует ли аккаунт: ответ одинаковый в любом случае.
+    // Не раскрываем, существует ли аккаунт: форма ответа одинаковая.
     if (!user) {
       return NextResponse.json({ ok: true });
     }
 
     const { code } = issuePasswordResetCode(user.id);
     logSecurityEvent("password_reset_requested", { userId: user.id, request });
-    let mailFailed = false;
     try {
       await sendPasswordResetEmail(user.email, code);
     } catch (error) {
+      // Ошибку доставки не показываем клиенту: иначе по ней можно
+      // определить, зарегистрирован ли адрес.
       console.error("[forgot] send reset email", error);
-      mailFailed = true;
     }
 
     return NextResponse.json({
       ok: true,
-      mailFailed,
       devCode: devCodeIfMock(code),
     });
   } catch (error) {

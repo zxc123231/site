@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowLeft, FileText } from "lucide-react";
+import { BRAND } from "@/lib/brand";
 
 export function LegalPage({
   title,
@@ -45,10 +46,10 @@ export function LegalPage({
           <p>
             Вопросы:{" "}
             <a
-              href="mailto:hello@drosgraph.local"
+              href={`mailto:${BRAND.supportEmail}`}
               className="text-brand-soft underline decoration-brand/30 underline-offset-4"
             >
-              hello@drosgraph.local
+              {BRAND.supportEmail}
             </a>
           </p>
           <div className="mt-3 flex flex-wrap gap-4">

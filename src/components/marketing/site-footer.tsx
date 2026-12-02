@@ -8,7 +8,7 @@ const COLUMNS = [
     links: [
       { href: "/#capabilities", label: "Возможности" },
       { href: "/#workflow", label: "Как это работает" },
-      { href: "/#pricing", label: "Тарифы" },
+      { href: "/#pricing", label: "Тариф" },
       { href: "/login", label: "Демо-режим" },
     ],
   },

@@ -33,7 +33,7 @@ export async function PUT(request: Request, context: Context) {
     assertSameOrigin(request);
     const user = await requireWriter();
     const { id } = await context.params;
-    const input = await readValidated(request, frameworkSaveSchema);
+    const input = await readValidated(request, frameworkSaveSchema, 2 * 1024 * 1024);
     const ok = saveFrameworkTree(user.id, id, input.tree);
     if (!ok) throw new ApiError(404, "Исследование не найдено");
     revalidatePath(`/investigations/${id}`);

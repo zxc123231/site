@@ -8,7 +8,7 @@ import { Logo } from "@/components/brand/logo";
 const NAV = [
   { href: "/#capabilities", label: "Возможности" },
   { href: "/#workflow", label: "Как работает" },
-  { href: "/#pricing", label: "Тарифы" },
+  { href: "/#pricing", label: "Тариф" },
   { href: "/#ethics", label: "Этика" },
   { href: "/#faq", label: "Вопросы" },
 ];

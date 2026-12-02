@@ -53,17 +53,13 @@ export function ForgotPasswordForm({ initialEmail = "" }: { initialEmail?: strin
     }
     setPending(true);
     try {
-      const data = await api<{ ok: boolean; devCode?: string; mailFailed?: boolean }>(
+      const data = await api<{ ok: boolean; devCode?: string }>(
         "/api/auth/forgot",
         { method: "POST", body: JSON.stringify({ email }) },
       );
       setDevCode(data.devCode ?? null);
       setStep("reset");
-      setNotice(
-        data.mailFailed
-          ? "Письмо не удалось отправить автоматически. Попробуйте ещё раз или проверьте настройки почты."
-          : "Если аккаунт с такой почтой существует, мы отправили код сброса пароля.",
-      );
+      setNotice("Если аккаунт с такой почтой существует, мы отправили код сброса пароля.");
     } catch (caught) {
       setError(
         caught instanceof ApiClientError
@@ -80,16 +76,12 @@ export function ForgotPasswordForm({ initialEmail = "" }: { initialEmail?: strin
     setNotice(null);
     setResending(true);
     try {
-      const data = await api<{ ok: boolean; devCode?: string; mailFailed?: boolean }>(
+      const data = await api<{ ok: boolean; devCode?: string }>(
         "/api/auth/forgot",
         { method: "POST", body: JSON.stringify({ email }) },
       );
       setDevCode(data.devCode ?? null);
-      setNotice(
-        data.mailFailed
-          ? "Письмо не удалось отправить. Проверьте настройки почты."
-          : "Код отправлен повторно. Проверьте почту.",
-      );
+      setNotice("Если аккаунт с такой почтой существует, код отправлен повторно.");
     } catch (caught) {
       setError(
         caught instanceof ApiClientError ? caught.message : "Не удалось отправить письмо.",

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/legal-page";
+import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: "Правила этики",
@@ -69,7 +70,7 @@ export default function EthicsPage() {
       <p>
         Мы можем ограничить доступ или удалить аккаунт при нарушении этих правил.
         Сообщить о злоупотреблении можно на{" "}
-        <a href="mailto:hello@drosgraph.local">hello@drosgraph.local</a>.
+        <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a>.
       </p>
     </LegalPage>
   );

@@ -25,6 +25,7 @@ import {
 import { HeroPreview } from "@/components/marketing/hero-preview";
 import { PricingCards } from "@/components/marketing/pricing-cards";
 import { BRAND } from "@/lib/brand";
+import { formatRub, SINGLE_PLAN } from "@/lib/plans";
 
 const SOURCE_CHIPS = [
   "Открытый веб",
@@ -137,7 +138,7 @@ const FAQ = [
   {
     question: "Как работает оплата?",
     answer:
-      "Сейчас включён демо-режим: можно выбрать тариф и активировать подписку без списания денег. Подключение платёжного провайдера (ЮKassa / Stripe) — отдельный этап. Названия и цены тарифов задаются в конфигурации продукта.",
+      `Первые 7 дней бесплатно, карта не нужна. Затем ${formatRub(SINGLE_PLAN.monthlyPrice)} в месяц — единый тариф со всеми возможностями. Оплата картой или через СБП на защищённой странице ЮKassa. Автопродление можно отключить в любой момент, доступ сохранится до конца оплаченного периода.`,
   },
 ];
 
@@ -574,9 +575,9 @@ export default function LandingPage() {
       <section id="pricing" className="scroll-mt-24 border-y border-white/[0.06] bg-abyss/60 px-5 py-24 lg:px-8">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
-            kicker="Тарифы"
-            title="Прозрачная подписка без сюрпризов"
-            text="Начните с бесплатного периода. Меняйте план и отменяйте в любой момент."
+            kicker="Тариф"
+            title="Один тариф. Всё включено."
+            text={`7 дней бесплатно, затем ${formatRub(SINGLE_PLAN.monthlyPrice)} в месяц. Без уровней и скрытых доплат.`}
           />
           <div className="mt-12">
             <PricingCards />

@@ -9,5 +9,5 @@ export const BRAND = {
   description:
     "Рабочее пространство для OSINT-аналитика: заметки, сущности, граф связей и фреймворк проверки гипотез — в одном месте.",
   domain: "drosgraph.local",
-  supportEmail: "hello@drosgraph.local",
+  supportEmail: "dropsgraph.auth@gmail.com",
 } as const;

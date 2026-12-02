@@ -21,7 +21,7 @@ export async function PATCH(request: Request, context: Context) {
     assertSameOrigin(request);
     const user = await requireWriter();
     const { id } = await context.params;
-    const input = await readValidated(request, noteUpdateSchema);
+    const input = await readValidated(request, noteUpdateSchema, 2 * 1024 * 1024);
     try {
       const note = updateNote(user.id, id, input);
       if (!note) throw new ApiError(404, "Заметка не найдена");

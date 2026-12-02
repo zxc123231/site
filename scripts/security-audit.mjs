@@ -11,6 +11,8 @@ const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const SECURITY_EMAIL = "security@drosgraph.local";
 const SECURITY_PASSWORD = "Sec-Audit-2026!Q7x";
 const ATTACKER_PASSWORD = "Atk-Audit-2026!Q7x";
+// Свой IP на каждый запуск: иначе повторные прогоны упираются в лимит логина.
+const RUN_IP = `198.18.${Math.floor(Math.random() * 200) + 1}.${Math.floor(Math.random() * 200) + 1}`;
 
 const results = [];
 function record(name, ok, detail = "") {
@@ -74,7 +76,7 @@ async function registerAndVerify(email, password, name, xff) {
       body: { email, password },
     });
     if (login.status !== 200) throw new Error(`Не удалось войти ${email}: ${login.status}`);
-    return login.cookie;
+    return { cookie: login.cookie, rawCookie: login.setCookie[0] ?? "" };
   }
   if (reg.status !== 200) throw new Error(`Регистрация ${email}: ${reg.status} ${reg.text}`);
   if (!reg.json?.devCode) throw new Error(`Нет devCode для ${email} (MAIL_MODE не mock?)`);
@@ -84,7 +86,7 @@ async function registerAndVerify(email, password, name, xff) {
     body: { email, code: reg.json.devCode },
   });
   if (verify.status !== 200) throw new Error(`Подтверждение ${email}: ${verify.status}`);
-  return verify.cookie;
+  return { cookie: verify.cookie, rawCookie: verify.setCookie[0] ?? "" };
 }
 
 function authHeaders(cookie) {
@@ -93,21 +95,23 @@ function authHeaders(cookie) {
 
 async function main() {
   // ---------- Подготовка аккаунтов ----------
-  const securityCookie = await registerAndVerify(
+  const securityAccount = await registerAndVerify(
     SECURITY_EMAIL,
     SECURITY_PASSWORD,
     "Security Analyst",
     "203.0.113.1",
   );
+  const securityCookie = securityAccount.cookie;
   record("Аккаунт security создан и подтверждён", Boolean(securityCookie));
 
   const attackerEmail = `attacker-${Date.now()}@example.com`;
-  const attackerCookie = await registerAndVerify(
+  const attackerAccount = await registerAndVerify(
     attackerEmail,
     ATTACKER_PASSWORD,
     "Attacker",
     "203.0.113.2",
   );
+  const attackerCookie = attackerAccount.cookie;
   record("Временный аккаунт атакующего создан", Boolean(attackerCookie));
 
   // ---------- Жертва создаёт данные ----------
@@ -326,6 +330,7 @@ async function main() {
 
   const loginSqli = await req("/api/auth/login", {
     method: "POST",
+    xff: RUN_IP,
     body: { email: "' OR 1=1 --", password: "x" },
   });
   record("SQLi в поле email блокируется валидацией", loginSqli.status === 422, `HTTP ${loginSqli.status}`);
@@ -449,6 +454,7 @@ async function main() {
 
   const setCookieRaw = (await req("/api/auth/login", {
     method: "POST",
+    xff: RUN_IP,
     body: { email: SECURITY_EMAIL, password: SECURITY_PASSWORD },
   })).setCookie.join("; ");
   record("Cookie: HttpOnly", /HttpOnly/i.test(setCookieRaw));
@@ -456,6 +462,7 @@ async function main() {
 
   const tempLogin = await req("/api/auth/login", {
     method: "POST",
+    xff: RUN_IP,
     body: { email: SECURITY_EMAIL, password: SECURITY_PASSWORD },
   });
   const tempCookie = tempLogin.cookie;
@@ -473,6 +480,7 @@ async function main() {
 
   const secondLogin = await req("/api/auth/login", {
     method: "POST",
+    xff: RUN_IP,
     body: { email: SECURITY_EMAIL, password: SECURITY_PASSWORD },
   });
   const secondCookie = secondLogin.cookie;
@@ -492,6 +500,7 @@ async function main() {
 
   const thirdLogin = await req("/api/auth/login", {
     method: "POST",
+    xff: RUN_IP,
     body: { email: SECURITY_EMAIL, password: SECURITY_PASSWORD },
   });
   const thirdCookie = thirdLogin.cookie;
@@ -621,6 +630,7 @@ async function main() {
   );
   const massLogin = await req("/api/auth/login", {
     method: "POST",
+    xff: RUN_IP,
     body: { email: massEmail, password: "Mass-2026!Q7x" },
   });
   record("Mass assignment: неподтверждённый вход заблокирован", massLogin.status === 403, `HTTP ${massLogin.status}`);
@@ -642,7 +652,8 @@ async function main() {
   for (let i = 0; i < 14; i += 1) {
     const response = await req("/api/auth/login", {
       method: "POST",
-      xff: "198.51.100.77",
+      // Правый адрес — тот, что добавил доверенный прокси. Левый подставляет клиент.
+      xff: "198.51.100.77, 203.0.113.88",
       body: { email: attackerEmail, password: "wrong-password" },
     });
     if (response.status === 429) {
@@ -658,7 +669,7 @@ async function main() {
   for (let i = 0; i < 6; i += 1) {
     const response = await req("/api/auth/login", {
       method: "POST",
-      xff: `198.51.100.${100 + i}`,
+      xff: `198.51.100.${100 + i}, 203.0.113.88`,
       body: { email: attackerEmail, password: "wrong-password" },
     });
     if (response.status === 401) spoofBypassed += 1;
@@ -693,6 +704,100 @@ async function main() {
   record("Заголовок Permissions-Policy", Boolean(headers.get("permissions-policy")), headers.get("permissions-policy") ?? "нет");
   record("Заголовок Content-Security-Policy", Boolean(headers.get("content-security-policy")), headers.get("content-security-policy") ?? "нет");
   record("Заголовок Strict-Transport-Security", Boolean(headers.get("strict-transport-security")), headers.get("strict-transport-security") ?? "нет");
+  record("Заголовок Cross-Origin-Opener-Policy", headers.get("cross-origin-opener-policy") === "same-origin", headers.get("cross-origin-opener-policy") ?? "нет");
+  record("Заголовок Cross-Origin-Resource-Policy", headers.get("cross-origin-resource-policy") === "same-origin", headers.get("cross-origin-resource-policy") ?? "нет");
+
+  // ---------- Платежи ----------
+  const noAuthCheckout = await req("/api/billing/checkout", {
+    method: "POST",
+    origin: null,
+    body: { planId: "analyst", interval: "month" },
+  });
+  record("Оплата требует авторизации", noAuthCheckout.status === 401, `HTTP ${noAuthCheckout.status}`);
+
+  const crossOriginCheckout = await req("/api/billing/checkout", {
+    method: "POST",
+    cookie: securityCookie,
+    origin: "https://evil.example",
+    body: { planId: "analyst", interval: "month" },
+  });
+  record(
+    "Оплата отклоняет чужой Origin",
+    crossOriginCheckout.status === 403,
+    `HTTP ${crossOriginCheckout.status}`,
+  );
+
+  const badPlanCheckout = await req("/api/billing/checkout", {
+    method: "POST",
+    cookie: securityCookie,
+    body: { planId: "team", interval: "year" },
+  });
+  record(
+    "Оплата не принимает старый или чужой тариф",
+    badPlanCheckout.status === 422,
+    `HTTP ${badPlanCheckout.status}`,
+  );
+
+  const paymentDb = new DatabaseSync("./data/drosgraph.db");
+  paymentDb.exec("PRAGMA busy_timeout = 5000");
+  const securityUser = paymentDb
+    .prepare("SELECT id FROM users WHERE email = ?")
+    .get(SECURITY_EMAIL);
+  const periodBefore = paymentDb
+    .prepare("SELECT current_period_end FROM subscriptions WHERE user_id = ?")
+    .get(securityUser?.id);
+  const fakeProviderPaymentId = `fake-${Date.now()}`;
+  const fakeWebhook = await req("/api/billing/webhook/yookassa", {
+    method: "POST",
+    origin: null,
+    body: {
+      type: "notification",
+      event: "payment.succeeded",
+      object: {
+        id: fakeProviderPaymentId,
+        status: "succeeded",
+        paid: true,
+        amount: { value: "300.00", currency: "RUB" },
+        metadata: {
+          paymentId: "fake",
+          userId: securityUser?.id ?? "fake",
+          planId: "analyst",
+        },
+      },
+    },
+  });
+  const periodAfter = paymentDb
+    .prepare("SELECT current_period_end FROM subscriptions WHERE user_id = ?")
+    .get(securityUser?.id);
+  record(
+    "Фейковый вебхук не активирует подписку",
+    periodBefore?.current_period_end === periodAfter?.current_period_end,
+    `HTTP ${fakeWebhook.status}`,
+  );
+  record(
+    "Таблица платежей создана",
+    Boolean(
+      paymentDb
+        .prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'payments'")
+        .get(),
+    ),
+  );
+  paymentDb.close();
+
+  const bigBody = await req("/api/account", {
+    method: "PATCH",
+    cookie: securityCookie,
+    body: { name: "x".repeat(400 * 1024) },
+  });
+  record(
+    "Слишком большое тело запроса отклоняется",
+    bigBody.status === 413,
+    `HTTP ${bigBody.status}`,
+  );
+
+  const rawSessionCookie = securityAccount.rawCookie;
+  record("Сессионная cookie HttpOnly", /HttpOnly/i.test(rawSessionCookie));
+  record("Сессионная cookie SameSite=Lax", /SameSite=Lax/i.test(rawSessionCookie));
 
   // ---------- Уборка ----------
   const delInv = await req(`/api/investigations/${investigationId}`, {

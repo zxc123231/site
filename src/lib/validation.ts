@@ -119,8 +119,8 @@ export const relationCreateSchema = z.object({
 });
 
 export const checkoutSchema = z.object({
-  planId: z.enum(["scout", "analyst", "team"]),
-  interval: z.enum(["month", "year"]),
+  planId: z.enum(["analyst"]),
+  interval: z.literal("month").optional(),
 });
 
 export const subscriptionActionSchema = z.object({

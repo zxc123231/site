@@ -87,7 +87,7 @@ export default async function DashboardPage({
             </span>
             <div>
               <p className="text-[13px] font-medium text-ink">
-                Аккаунт создан. Пробный период «{plan?.name ?? "Аналитик"}» уже идёт.
+                Аккаунт создан. 7 дней полного доступа уже идут.
               </p>
               <p className="mt-1 text-[11px] leading-5 text-muted">
                 Мы добавили стартовое исследование с примерами и методологией. Данные
@@ -288,7 +288,7 @@ export default async function DashboardPage({
                 </p>
               )}
               <Link href="/billing" className="btn btn-ghost btn-sm mt-4 w-full">
-                {access.hasAccess ? "Управлять подпиской" : "Выбрать тариф"}
+                {access.hasAccess ? "Управлять подпиской" : "Оформить подписку"}
                 <ChevronRight className="h-3.5 w-3.5" />
               </Link>
             </div>

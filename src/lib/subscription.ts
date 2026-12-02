@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { db } from "./db";
+import { normalizePlanId, SINGLE_PLAN_ID } from "./plans";
 import type {
   AccessInfo,
   SubscriptionInfo,
@@ -66,7 +67,7 @@ export function getSubscriptionInfo(userId: string): SubscriptionInfo | null {
   }
 
   return {
-    planId: record.planId,
+    planId: normalizePlanId(record.planId) ?? record.planId,
     status,
     interval: record.interval === "year" ? "year" : "month",
     provider: record.provider,
@@ -109,10 +110,11 @@ export function createTrialSubscription(userId: string): void {
   db.prepare(
     `INSERT INTO subscriptions
       (id, user_id, plan_id, status, interval, provider, current_period_start, current_period_end, cancel_at_period_end, created_at, updated_at)
-     VALUES (?, ?, 'analyst', 'trialing', 'month', 'trial', ?, ?, 0, ?, ?)`,
+     VALUES (?, ?, ?, 'trialing', 'month', 'trial', ?, ?, 0, ?, ?)`,
   ).run(
     randomUUID(),
     userId,
+    SINGLE_PLAN_ID,
     now.toISOString(),
     end.toISOString(),
     now.toISOString(),
@@ -120,26 +122,42 @@ export function createTrialSubscription(userId: string): void {
   );
 }
 
-export function activateMockSubscription(
+/**
+ * Активирует оплаченную подписку. Если у пользователя ещё идёт пробный
+ * период или уже оплаченный период, новый срок добавляется после него.
+ */
+export function activateSubscription(
   userId: string,
   planId: string,
   interval: "month" | "year",
+  provider: string,
 ): SubscriptionRecord {
+  const normalizedPlan = normalizePlanId(planId) ?? SINGLE_PLAN_ID;
   const now = new Date();
-  const days = interval === "year" ? 365 : 30;
-  const end = new Date(now.getTime() + days * DAY);
   const existing = getSubscriptionRecord(userId);
+  let startMs = now.getTime();
+
+  if (existing) {
+    const currentEnd = new Date(existing.currentPeriodEnd).getTime();
+    if (Number.isFinite(currentEnd) && currentEnd > startMs) {
+      startMs = currentEnd;
+    }
+  }
+
+  const start = new Date(startMs);
+  const end = new Date(startMs + (interval === "year" ? 365 : 30) * DAY);
 
   if (existing) {
     db.prepare(
       `UPDATE subscriptions
-       SET plan_id = ?, status = 'active', interval = ?, provider = 'mock',
+       SET plan_id = ?, status = 'active', interval = ?, provider = ?,
            current_period_start = ?, current_period_end = ?, cancel_at_period_end = 0, updated_at = ?
        WHERE id = ?`,
     ).run(
-      planId,
+      normalizedPlan,
       interval,
-      now.toISOString(),
+      provider,
+      start.toISOString(),
       end.toISOString(),
       now.toISOString(),
       existing.id,
@@ -153,13 +171,14 @@ export function activateMockSubscription(
   db.prepare(
     `INSERT INTO subscriptions
       (id, user_id, plan_id, status, interval, provider, current_period_start, current_period_end, cancel_at_period_end, created_at, updated_at)
-     VALUES (?, ?, ?, 'active', ?, 'mock', ?, ?, 0, ?, ?)`,
+     VALUES (?, ?, ?, 'active', ?, ?, ?, ?, 0, ?, ?)`,
   ).run(
     id,
     userId,
-    planId,
+    normalizedPlan,
     interval,
-    now.toISOString(),
+    provider,
+    start.toISOString(),
     end.toISOString(),
     now.toISOString(),
     now.toISOString(),
@@ -168,6 +187,14 @@ export function activateMockSubscription(
   return mapSubscription(
     db.prepare("SELECT * FROM subscriptions WHERE id = ?").get(id) as unknown as SubscriptionRow,
   );
+}
+
+export function activateMockSubscription(
+  userId: string,
+  planId: string,
+  interval: "month" | "year",
+): SubscriptionRecord {
+  return activateSubscription(userId, planId, interval, "mock");
 }
 
 export function setSubscriptionCancellation(userId: string, cancel: boolean): void {

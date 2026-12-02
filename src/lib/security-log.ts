@@ -14,7 +14,11 @@ export type SecurityEventType =
   | "password_reset_requested"
   | "password_reset"
   | "session_revoked"
-  | "sessions_revoked";
+  | "sessions_revoked"
+  | "payment_created"
+  | "payment_succeeded"
+  | "payment_canceled"
+  | "payment_rejected";
 
 export interface SecurityEvent {
   id: string;

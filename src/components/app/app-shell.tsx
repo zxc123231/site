@@ -355,7 +355,7 @@ function ShellInner({ user, access, investigations, children }: AppShellProps) {
                 в режиме чтения.
               </span>
               <Link href="/billing" className="font-medium underline underline-offset-2">
-                Выбрать тариф
+                Оформить подписку
               </Link>
             </div>
           )}

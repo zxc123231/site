@@ -83,16 +83,12 @@ export function VerifyForm({
     setNotice(null);
     setResending(true);
     try {
-      const data = await api<{ ok: boolean; alreadyVerified?: boolean; devCode?: string }>(
+      const data = await api<{ ok: boolean; devCode?: string }>(
         "/api/auth/resend",
         { method: "POST", body: JSON.stringify({ email }) },
       );
-      if (data.alreadyVerified) {
-        setAlreadyVerified(true);
-        return;
-      }
       setDevCode(data.devCode ?? null);
-      setNotice("Письмо отправлено повторно. Проверьте почту.");
+      setNotice("Если аккаунт существует и почта не подтверждена, письмо отправлено повторно.");
     } catch (caught) {
       setError(caught instanceof ApiClientError ? caught.message : "Не удалось отправить письмо.");
     } finally {

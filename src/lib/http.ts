@@ -1,9 +1,12 @@
+import { isIP } from "node:net";
 import { NextResponse } from "next/server";
 import type { ZodType } from "zod";
 import { getCurrentUser } from "./auth";
 import type { RateLimitResult } from "./rate-limit";
 import { hasWriteAccess } from "./subscription";
 import type { PublicUser } from "./types";
+
+const DEFAULT_BODY_BYTES = 256 * 1024;
 
 export class ApiError extends Error {
   status: number;
@@ -43,13 +46,58 @@ export function rateLimitError(limit: RateLimitResult, message: string): ApiErro
   return new ApiError(429, message, "RATE_LIMITED", limit.retryAfterSeconds);
 }
 
-export async function readJson(request: Request): Promise<unknown> {
-  const length = Number(request.headers.get("content-length") ?? 0);
-  if (Number.isFinite(length) && length > 5_000_000) {
+async function readBodyWithLimit(request: Request, maxBytes: number): Promise<string> {
+  const declared = Number(request.headers.get("content-length") ?? 0);
+  if (Number.isFinite(declared) && declared > maxBytes) {
     throw new ApiError(413, "Слишком большой запрос");
   }
+  if (!request.body) return "";
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+
   try {
-    return await request.json();
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        throw new ApiError(413, "Слишком большой запрос");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    try {
+      reader.releaseLock();
+    } catch {
+      // поток уже закрыт
+    }
+  }
+
+  if (total === 0) return "";
+  const merged = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    merged.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder("utf-8").decode(merged);
+}
+
+export async function readJson(
+  request: Request,
+  maxBytes = DEFAULT_BODY_BYTES,
+): Promise<unknown> {
+  if (!Number.isFinite(maxBytes) || maxBytes <= 0) {
+    throw new ApiError(500, "Некорректный лимит запроса");
+  }
+  const body = await readBodyWithLimit(request, maxBytes);
+  if (!body) throw new ApiError(400, "Некорректный JSON в запросе");
+  try {
+    return JSON.parse(body);
   } catch {
     throw new ApiError(400, "Некорректный JSON в запросе");
   }
@@ -58,8 +106,9 @@ export async function readJson(request: Request): Promise<unknown> {
 export async function readValidated<T>(
   request: Request,
   schema: ZodType<T>,
+  maxBytes = DEFAULT_BODY_BYTES,
 ): Promise<T> {
-  const raw = await readJson(request);
+  const raw = await readJson(request, maxBytes);
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
     throw new ApiError(
@@ -112,9 +161,17 @@ export async function requireWriter(): Promise<PublicUser> {
 
 let warnedAboutProxy = false;
 
+function validIp(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.length > 64) return null;
+  return isIP(trimmed) ? trimmed : null;
+}
+
 export function getClientIp(request: Request): string {
-  // Заголовки X-Forwarded-For/X-Real-IP легко подделать, если приложение
-  // не стоит за доверенным прокси. По умолчанию не доверяем им.
+  // Заголовкам X-Forwarded-For можно верить только за доверенным прокси.
+  // TRUST_PROXY_HOPS задаёт, сколько прокси стоит перед приложением:
+  // берём IP с конца цепочки, а не первый (его может подставить клиент).
   if (process.env.TRUST_PROXY !== "true") {
     if (process.env.NODE_ENV === "production" && !warnedAboutProxy) {
       warnedAboutProxy = true;
@@ -125,11 +182,31 @@ export function getClientIp(request: Request): string {
     }
     return "local";
   }
+
+  if (process.env.TRUST_CLOUDFLARE === "true") {
+    const cfIp = validIp(request.headers.get("cf-connecting-ip"));
+    if (cfIp) return cfIp;
+  }
+
   const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]?.trim() ?? "unknown";
-  const cfConnectingIp = request.headers.get("cf-connecting-ip");
-  if (cfConnectingIp) return cfConnectingIp.trim();
-  return request.headers.get("x-real-ip") ?? "local";
+  if (forwarded) {
+    const chain = forwarded
+      .split(",")
+      .map((part) => validIp(part))
+      .filter((part): part is string => Boolean(part));
+    if (chain.length > 0) {
+      const configuredHops = Number(process.env.TRUST_PROXY_HOPS ?? "1");
+      const hops =
+        Number.isFinite(configuredHops) && configuredHops >= 1
+          ? Math.floor(configuredHops)
+          : 1;
+      return chain[Math.max(0, chain.length - hops)] ?? chain[chain.length - 1]!;
+    }
+  }
+
+  const realIp = validIp(request.headers.get("x-real-ip"));
+  if (realIp) return realIp;
+  return "local";
 }
 
 export function sessionMeta(request: Request) {

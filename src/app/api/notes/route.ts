@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   try {
     assertSameOrigin(request);
     const user = await requireWriter();
-    const input = await readValidated(request, noteCreateSchema);
+    const input = await readValidated(request, noteCreateSchema, 2 * 1024 * 1024);
     const note = createNote(user.id, input.investigationId, {
       title: input.title,
       content: input.content,

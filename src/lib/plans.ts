@@ -1,5 +1,10 @@
-export type PlanId = "scout" | "analyst" | "team";
-export type BillingInterval = "month" | "year";
+export type PlanId = "analyst";
+
+/**
+ * Исторические идентификаторы тарифов. В базе могли остаться подписки
+ * «scout»/«team» с прошлой трёхтарифной сетки — показываем их как единый план.
+ */
+const LEGACY_PLAN_IDS = new Set(["analyst", "scout", "team"]);
 
 export interface Plan {
   id: PlanId;
@@ -7,81 +12,52 @@ export interface Plan {
   eyebrow: string;
   description: string;
   monthlyPrice: number;
-  yearlyPrice: number;
-  highlight?: boolean;
   features: string[];
   limits: {
-    investigations: number | "unlimited";
+    investigations: "unlimited";
     members: number;
     storage: string;
   };
 }
 
 /**
- * Тарифы. Названия и цены задаются здесь — интерфейс и оплата подхватят автоматически.
- * Цены указаны в рублях. Годовая цена = 10 месяцев (2 месяца бесплатно).
+ * Единственный тариф. Цена указана в рублях за месяц.
+ * Интерфейс, оплата и чеки берут значение отсюда.
  */
 export const PLANS: Plan[] = [
   {
-    id: "scout",
-    name: "Скаут",
-    eyebrow: "Для первых шагов",
-    description: "Личное пространство для небольших проверок и обучения.",
-    monthlyPrice: 690,
-    yearlyPrice: 6900,
-    features: [
-      "Неограниченные заметки и wiki-ссылки",
-      "До 3 исследований",
-      "100 сущностей в каждом исследовании",
-      "Граф связей и backlinks",
-      "Поиск по рабочим данным",
-      "Фреймворк проверки гипотез",
-    ],
-    limits: { investigations: 3, members: 1, storage: "500 МБ" },
-  },
-  {
     id: "analyst",
-    name: "Аналитик",
-    eyebrow: "Основной",
-    description: "Полный рабочий контур для ежедневной OSINT-практики.",
-    monthlyPrice: 1990,
-    yearlyPrice: 19900,
-    highlight: true,
+    name: "Полный доступ",
+    eyebrow: "Единый тариф",
+    description:
+      "Все возможности DrosGraph для ежедневной OSINT-практики — без уровней и доплат.",
+    monthlyPrice: 300,
     features: [
-      "Всё из «Скаута»",
       "Неограниченные исследования",
-      "Неограниченные сущности и связи",
-      "Типы связей и уровни уверенности",
+      "Неограниченные заметки, сущности и связи",
+      "Граф связей, backlinks и поиск",
+      "Фреймворк проверки гипотез",
       "Экспорт исследования (JSON)",
+      "5 ГБ для рабочих материалов",
+      "Одно рабочее место",
     ],
     limits: { investigations: "unlimited", members: 1, storage: "5 ГБ" },
   },
-  {
-    id: "team",
-    name: "Команда",
-    eyebrow: "Для резидентуры",
-    description: "Совместная работа, роли и общая картина по проекту.",
-    monthlyPrice: 5990,
-    yearlyPrice: 59900,
-    features: [
-      "Всё из «Аналитика»",
-      "До 10 участников",
-      "Общие исследования и комментарии",
-      "Роли: владелец / аналитик / читатель",
-      "Журнал действий команды",
-      "Приоритетная поддержка",
-      "Доступ к desktop-версии первым",
-    ],
-    limits: { investigations: "unlimited", members: 10, storage: "25 ГБ" },
-  },
 ];
 
+export const SINGLE_PLAN: Plan = PLANS[0];
+export const SINGLE_PLAN_ID: PlanId = SINGLE_PLAN.id;
+
+/**
+ * Возвращает единый план для актуального или исторического идентификатора.
+ * Неизвестные значения не превращаются в план молча.
+ */
 export function getPlan(id: string): Plan | undefined {
-  return PLANS.find((plan) => plan.id === id);
+  return LEGACY_PLAN_IDS.has(id) ? SINGLE_PLAN : undefined;
 }
 
-export function planPrice(plan: Plan, interval: BillingInterval): number {
-  return interval === "year" ? plan.yearlyPrice : plan.monthlyPrice;
+export function normalizePlanId(id: string): PlanId | null {
+  return LEGACY_PLAN_IDS.has(id) ? SINGLE_PLAN_ID : null;
 }
 
 const rubFormatter = new Intl.NumberFormat("ru-RU", {
@@ -94,17 +70,11 @@ export function formatRub(value: number): string {
   return rubFormatter.format(value);
 }
 
-export function formatPlanPrice(plan: Plan, interval: BillingInterval): string {
-  return formatRub(planPrice(plan, interval));
+export function planAmountKopecks(plan: Plan): number {
+  return Math.round(plan.monthlyPrice * 100);
 }
 
-/** Сколько дней добавляет демо-оплата за выбранный период. */
-export function periodDays(interval: BillingInterval): number {
-  return interval === "year" ? 365 : 30;
+/** Стоимость подписки в формате ЮKassa: «300.00». */
+export function formatAmount(value: number): string {
+  return (value / 100).toFixed(2);
 }
-
-export const PLAN_LABEL: Record<PlanId, string> = {
-  scout: "Скаут",
-  analyst: "Аналитик",
-  team: "Команда",
-};

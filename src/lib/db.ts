@@ -112,6 +112,26 @@ function migrate(db: DatabaseSync) {
     );
     CREATE INDEX IF NOT EXISTS idx_subscriptions_user ON subscriptions(user_id);
 
+    CREATE TABLE IF NOT EXISTS payments (
+      id TEXT PRIMARY KEY,
+      user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      plan_id TEXT NOT NULL,
+      interval TEXT NOT NULL DEFAULT 'month',
+      provider TEXT NOT NULL,
+      provider_payment_id TEXT,
+      amount INTEGER NOT NULL,
+      currency TEXT NOT NULL DEFAULT 'RUB',
+      status TEXT NOT NULL DEFAULT 'pending',
+      confirmation_url TEXT,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL,
+      paid_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_payments_user ON payments(user_id, created_at);
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_payments_provider_id
+      ON payments(provider_payment_id)
+      WHERE provider_payment_id IS NOT NULL;
+
     CREATE TABLE IF NOT EXISTS frameworks (
       investigation_id TEXT PRIMARY KEY REFERENCES investigations(id) ON DELETE CASCADE,
       data TEXT NOT NULL DEFAULT '{}',
@@ -151,6 +171,10 @@ function migrate(db: DatabaseSync) {
   db.exec("UPDATE users SET email_verified = 1 WHERE email = 'demo@drosgraph.local';");
   db.exec("UPDATE notes SET content = REPLACE(content, 'ARGUS', 'DrosGraph') WHERE content LIKE '%ARGUS%';");
   db.exec("UPDATE frameworks SET data = REPLACE(data, 'ARGUS', 'DrosGraph') WHERE data LIKE '%ARGUS%';");
+
+  // Переход с трёх тарифов на единый: старые подписки продолжают работать
+  // и отображаются как «Полный доступ».
+  db.exec("UPDATE subscriptions SET plan_id = 'analyst' WHERE plan_id IN ('scout', 'team');");
 }
 
 function ensureColumn(db: DatabaseSync, table: string, column: string, ddl: string) {

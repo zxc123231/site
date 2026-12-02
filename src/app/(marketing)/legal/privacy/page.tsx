@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/legal/legal-page";
+import { BRAND } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: "Конфиденциальность",
@@ -65,7 +66,7 @@ export default function PrivacyPage() {
       <p>
         Данные аккаунта хранятся, пока аккаунт активен. Вы можете запросить удаление
         аккаунта и связанных данных по адресу{" "}
-        <a href="mailto:hello@drosgraph.local">hello@drosgraph.local</a>. Мы удалим данные в
+        <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a>. Мы удалим данные в
         разумный срок, за исключением информации, которую обязаны сохранять по закону.
       </p>
 
